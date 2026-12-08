@@ -1,0 +1,66 @@
+# Production stack for Unraid (or any Docker host). Runs the published image from GHCR;
+# nothing is built here. See docs/DEPLOY.md.
+#
+#   Copy this file and deploy/.env.example (as .env) to /mnt/user/appdata/movienight/, then:
+#     docker compose pull && docker compose up -d                      # app + db
+#     docker compose --profile tunnel pull && docker compose --profile tunnel up -d
+#                                                                       # + bundled cloudflared
+name: movienight
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: movienight
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: movienight
+    volumes:
+      - ${DATA_DIR:-.}/postgres:/var/lib/postgresql/data
+    # No host port: only the app talks to the database. Backups use `docker exec`.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U movienight -d movienight"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  app:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env}/movienight:${APP_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://movienight:${POSTGRES_PASSWORD}@db:5432/movienight
+      # Never dev login in production, whatever .env says.
+      AUTH_MODE: cloudflare
+      ALLOW_DEV_AUTH: "false"
+    ports:
+      # Localhost only by default: people reach the app through the Cloudflare Tunnel, not the LAN.
+      # Set APP_BIND=0.0.0.0 only if your cloudflared runs elsewhere and must reach this port.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    labels:
+      # Lets Watchtower update this container (if you run Watchtower with label filtering).
+      com.centurylinklabs.watchtower.enable: "true"
+    logging: *logging
+
+  # Optional: a Cloudflare Tunnel connector just for this app.
+  # Skip it if you already run cloudflared on Unraid; point that tunnel at this host's APP_PORT instead.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env to use the tunnel profile}
+    depends_on:
+      - app
+    logging: *logging

@@ -8,3 +8,6 @@ npm-debug.log*
 Dockerfile
 docker-compose*.yml
 .next-demo
+deploy
+docs
+.github

@@ -1,0 +1,96 @@
+# Deploying Movie Night
+
+Unraid + Docker Compose, published to friends through a Cloudflare Tunnel with Cloudflare Access in front.
+Nothing here runs until you do these steps.
+
+```
+GitHub (push to main) ──Action──▶ ghcr.io/<you>/movienight:latest
+                                          │ docker compose pull
+Unraid /mnt/user/appdata/movienight/ ─────┘
+  ├─ docker-compose.yml   (from deploy/)
+  ├─ .env                 (from deploy/.env.example)
+  └─ postgres/            (database files, created on first start)
+
+Friend ─▶ Cloudflare Access (email check) ─▶ Tunnel ─▶ cloudflared ─▶ app:3000 ─▶ db
+```
+
+## Files
+
+| File | What it does |
+|---|---|
+| `.github/workflows/publish-image.yml` | Builds the image on every push to `main` (and `v*` tags) and pushes it to GHCR. |
+| `deploy/docker-compose.yml` | Production stack: `db`, `app` (pulled from GHCR), optional `cloudflared`. |
+| `deploy/.env.example` | Every production setting, with notes. |
+| `deploy/backup.sh` | Nightly `pg_dump`, verified, with pruning. For Unraid User Scripts. |
+| `deploy/restore.sh` | Restores one of those dumps (asks first). |
+
+The root `docker-compose.yml` stays as the local/dev stack that builds from source.
+
+## 1. Publish the image (one time)
+
+1. Push this repo to GitHub. The Action runs on the next push to `main`; check **Actions** for a green run.
+2. The image appears under your profile → **Packages** → `movienight`. It starts **private**. Either:
+   - make it public (Package settings → Change visibility), or
+   - keep it private and log Unraid in once: create a GitHub token with only `read:packages`, then on Unraid run
+     `docker login ghcr.io -u <github-user>` and paste the token as the password.
+3. Releases: `git tag v1.0.0 && git push --tags` publishes `:1.0.0` and `:1.0` too. Pin `APP_TAG` to one of those if you only want updates when you choose.
+
+## 2. Cloudflare (one time)
+
+**Tunnel:** Zero Trust → Networks → Tunnels → Create → Cloudflared → *Docker*. Copy the token (the part after `--token`) into `TUNNEL_TOKEN`.
+Add a **public hostname**, e.g. `movies.example.com`, with service:
+- `http://app:3000` if you use the bundled `cloudflared` (`--profile tunnel`), or
+- `http://<unraid-ip>:3000` if you use a cloudflared you already run (then set `APP_BIND=0.0.0.0`, or `127.0.0.1` if that cloudflared uses host networking).
+
+**Access:** Zero Trust → Access → Applications → Add → *Self-hosted*, domain `movies.example.com`.
+- Policy: *Allow* → *Include* → **Emails** (list each friend), or an Access group.
+- Login method: One-time PIN is enough.
+- Copy the application's **AUD tag** into `CF_ACCESS_AUD`, and your team domain (`<team>.cloudflareaccess.com`) into `CF_ACCESS_TEAM_DOMAIN`.
+
+Inviting someone = add their email to the Access policy, then send them the app's invite link.
+
+## 3. Unraid (one time)
+
+1. Install the **Compose Manager** plugin (Apps tab) and the **User Scripts** plugin.
+2. Make the folder and copy the two files in:
+   ```bash
+   mkdir -p /mnt/user/appdata/movienight
+   # copy deploy/docker-compose.yml and deploy/.env.example (renamed to .env) into it
+   chmod 600 /mnt/user/appdata/movienight/.env
+   ```
+3. Fill in `.env`. Generate the DB password with `openssl rand -base64 24`.
+4. Start it (Compose Manager → add stack pointing at that folder, or from a terminal):
+   ```bash
+   cd /mnt/user/appdata/movienight
+   docker compose --profile tunnel pull
+   docker compose --profile tunnel up -d
+   ```
+   Drop `--profile tunnel` if you use your own cloudflared. Migrations run automatically on start.
+5. Check: `docker compose ps` shows `app` as *healthy*; `https://movies.example.com` asks for your Cloudflare login, then shows the app. The first person in creates the group and becomes admin, so open it yourself first.
+
+**Moving existing data:** if you've been using the app locally, back up there (`deploy/backup.sh` with `COMPOSE_PROJECT=movienight`), copy the `.dump` to Unraid, start the stack once, then run `deploy/restore.sh <file>`.
+
+## 4. Backups
+
+User Scripts → Add New Script → `movienight-backup` → paste `deploy/backup.sh` → schedule **Daily** (or custom `30 4 * * *`).
+Defaults: dumps to `/mnt/user/backups/movienight/`, keeps 30 days. Override with `BACKUP_DIR` / `KEEP_DAYS` at the top of the script.
+Run it once by hand and check a `.dump` file appears. Copy that share off the server too (Unraid's backup tools, rclone, etc.): a backup on the same disks is not a backup if the server dies.
+
+**Restore:** `./restore.sh /mnt/user/backups/movienight/movienight-YYYYMMDD-HHMMSS.dump` — type `RESTORE` to confirm. It stops the app, replaces the database, and starts the app again.
+
+## 5. Updating
+
+```bash
+cd /mnt/user/appdata/movienight
+docker compose --profile tunnel pull && docker compose --profile tunnel up -d
+```
+Or let **Watchtower** do it: the `app` container carries the `com.centurylinklabs.watchtower.enable=true` label.
+Take a backup before updates that include database migrations (new files in `drizzle/`). Migrations only move forward; rolling back means restoring a backup.
+
+## Checklist before inviting friends
+
+- [ ] `AUTH_MODE` is forced to `cloudflare` by the compose file (it is; don't override it).
+- [ ] The app port isn't reachable from the internet: only the tunnel should reach it.
+- [ ] Access policy lists only the people you mean.
+- [ ] A backup has run and a restore has been tried once.
+- [ ] `APP_URL` is the public address, so invite links are right.
