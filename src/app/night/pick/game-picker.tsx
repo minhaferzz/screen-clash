@@ -51,16 +51,29 @@ export function GamePicker({
   const pool = surprisePool(family, surpriseExcluded);
   return (
     <div className="mt-6 space-y-4">
-      <button
-        type="button"
-        onClick={() => setFamily(null)}
-        className="group inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+      {/* Which kind of game: both shown, this one lit; tap the other to switch. */}
+      <div
+        role="tablist"
+        aria-label="Kind of game"
+        className="inline-flex rounded-lg border border-border bg-background p-1"
       >
-        <span aria-hidden className="transition group-hover:-translate-x-0.5">
-          ←
-        </span>
-        {FAMILIES[family].icon} {FAMILIES[family].name}
-      </button>
+        {(Object.keys(FAMILIES) as Family[]).map((f) => (
+          <button
+            key={f}
+            type="button"
+            role="tab"
+            aria-selected={f === family}
+            onClick={() => setFamily(f)}
+            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+              f === family
+                ? "bg-surface-2 text-foreground shadow-sm"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            {FAMILIES[f].icon} {FAMILIES[f].name}
+          </button>
+        ))}
+      </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {games.map((g) => (
           <li key={g.id} className="card flex flex-col gap-3 p-5">
