@@ -48,3 +48,13 @@ export type CycleEvent =
   | { type: "reset"; cycleId: number; by: string }
   | { type: "nominations"; cycleId: number }
   | { type: "status"; cycleId: number; by: string };
+
+export const AWARDS_EVENT = "awards";
+
+/** Awards: anything changed (nominations, ballots, phase), or the live reveal moved. */
+export type AwardsEvent = {
+  eventId: number;
+  type: "changed" | "reveal";
+  /** For "reveal": the step everyone should be on now */
+  step?: number;
+};

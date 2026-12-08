@@ -71,6 +71,13 @@
       "when": 1796740265470,
       "tag": "0009_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796760394948,
+      "tag": "0010_awards_periods",
+      "breakpoints": true
     }
   ]
 }

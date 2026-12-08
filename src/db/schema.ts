@@ -324,8 +324,12 @@ export const attendance = pgTable(
   (t) => [primaryKey({ columns: [t.cycleId, t.userId] })],
 );
 
-// ── Year-end awards ────────────────────────────────────────────────────────
+// ── Awards ─────────────────────────────────────────────────────────────────
 
+/**
+ * An awards night, for any stretch of movie nights (a year, a quarter, custom dates).
+ * Started by an admin; one at a time per group. Moves nominating → voting → revealed.
+ */
 export const awardStatus = pgEnum("award_status", ["nominating", "voting", "revealed"]);
 
 export const awardEvents = pgTable(
@@ -335,11 +339,27 @@ export const awardEvents = pgTable(
     groupId: integer()
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
-    year: integer().notNull(),
+    /** 1st, 2nd, … in order of creation; never renumbered */
+    number: integer().notNull(),
+    /** Saved when it starts ("2nd Demo Movie Club Awards"), so renaming the group doesn't rewrite it */
+    name: text().notNull(),
+    /** The movie nights it honors, both ends included */
+    periodStart: date().notNull(),
+    periodEnd: date().notNull(),
     status: awardStatus().notNull().default("nominating"),
+    /**
+     * The live reveal, driven by an admin: 0 is the lobby, 2k + 1 shows award k sealed and
+     * 2k + 2 opened, and past the last award the curtain call (see revealPosition).
+     */
+    revealStep: integer().notNull().default(0),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.groupId, t.year)],
+  (t) => [
+    unique().on(t.groupId, t.number),
+    uniqueIndex("award_events_one_open_per_group")
+      .on(t.groupId)
+      .where(sql`${t.status} <> 'revealed'`),
+  ],
 );
 
 export const awardCategoryType = pgEnum("award_category_type", ["movie", "person", "member"]);
@@ -351,22 +371,50 @@ export const awardCategories = pgTable("award_categories", {
     .references(() => awardEvents.id, { onDelete: "cascade" }),
   name: text().notNull(),
   type: awardCategoryType().notNull(),
-  /** Restrict person nominees by TMDB gender (e.g. Best Actress = 1) */
-  genderFilter: integer(),
+  /** Where its nominee pool comes from (see POOLS in src/lib/awards-shared.ts); "writein" has none */
+  pool: text().notNull().default("writein"),
   sortOrder: integer().notNull().default(0),
 });
 
-export const awardNominees = pgTable("award_nominees", {
-  id: id(),
-  categoryId: integer()
-    .notNull()
-    .references(() => awardCategories.id, { onDelete: "cascade" }),
-  movieId: integer().references(() => movies.id),
-  personId: integer().references(() => people.id),
-  userId: integer().references(() => users.id),
-  writeIn: text(),
-});
+/**
+ * Everything anyone has nominated in a category. Identified by a key ("m12" a movie,
+ * "p5-m12" a performance, "u3" a member, "w:…" a write-in). The most-nominated make the
+ * ballot when nominations close.
+ */
+export const awardNominees = pgTable(
+  "award_nominees",
+  {
+    id: id(),
+    categoryId: integer()
+      .notNull()
+      .references(() => awardCategories.id, { onDelete: "cascade" }),
+    key: text().notNull(),
+    movieId: integer().references(() => movies.id),
+    personId: integer().references(() => people.id),
+    userId: integer().references(() => users.id, { onDelete: "set null" }),
+    writeIn: text(),
+    onBallot: boolean().notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.categoryId, t.key)],
+);
 
+/** Who nominated what: up to three per member per category. */
+export const awardNominations = pgTable(
+  "award_nominations",
+  {
+    nomineeId: integer()
+      .notNull()
+      .references(() => awardNominees.id, { onDelete: "cascade" }),
+    userId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.nomineeId, t.userId] })],
+);
+
+/** A secret ranked ballot: one per member per category, favorite first. */
 export const ballots = pgTable(
   "ballots",
   {

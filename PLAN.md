@@ -50,13 +50,13 @@ A web app for a friend group that meets for movie nights (monthly, weekly, whene
 - Others' ratings hidden until you submit yours.
 
 ### 6. Awards
-Any time, for any stretch of movie nights: a year, a quarter, or custom dates. A clickable mockup lives at `/awards-mockup` (real nominee pools from the watch log, simulated nominations and ballots).
+Any time, for any stretch of movie nights: a year, a quarter, or custom dates.
 - **Started by an admin, whenever they like.** One event runs at a time; periods may overlap (quarterly events plus a year-end one is fine).
 - **Period picker:** presets (this year, last year, this quarter, last quarter) or custom dates, inclusive. A timeline marks every movie night with its poster, the included nights are listed live (they're what fills the nominee pools), nights just outside the range are flagged with a one-tap "include it", and nights already in an earlier event get a note.
 - **Name:** "{nth} {group name} Awards" by default ("2nd Demo Movie Club Awards"), subtitled with the period ("Honoring movie nights from Jan 1 to Mar 31, 2026"). The number is stored on the event (max + 1, never renumbered) and the name is saved at creation, so renaming the group doesn't rewrite past events. Admins can rename any event.
 - **Categories:** editable defaults: Best Picture, Best Actor, Best Actress, Supporting, Director, Villain, Worst Movie, Best Pick (member); admins can rename, switch off, or add their own (write-ins only).
 - **Nominee pools** from the period's movies + TMDB credits (gender splits actor/actress). A performance is lead *or* supporting, never both. Villain has no data to go on: the whole cast plus write-ins.
-- **Phases, moved by an admin:** Nominations (up to 3 each, write-ins allowed; the 5 most-nominated make the ballot) → Voting (secret ranked ballots; instant runoff, ties broken by lowest overall ranking) → Reveal. Deadlines are optional reminders, never automatic. A "Nominations are open" banner nudges everyone, like live votes.
+- **Phases, moved by an admin:** Nominations (up to 3 each, write-ins allowed; the 5 most-nominated make the ballot) → Voting (secret ranked ballots; instant runoff, ties broken by lowest overall ranking) → Reveal. Deadlines are optional reminders, never automatic. A banner nudges everyone who still has something to do ("Nominations are open", "Voting is open", "Live now" during the show), like live votes. Nomination counts stay secret, so nobody piles onto the leader.
 - **Live reveal:** the admin opens each envelope and every screen follows over Socket.IO (party on the TV, phones in hand). Afterwards the results stay browsable with the count round by round, and are fixed like the watch log.
 
 ### 7. Ongoing stats
@@ -166,9 +166,10 @@ doors(cycle_id, number, movie_id, opened_by, opened_at)   -- mystery pick
 matchup_votes(matchup_id, user_id, movie_id)                                           -- live votes, one per person per matchup
 reviews(id, movie_id, cycle_id, user_id, rating, notes, fav_person_id, fav_quote)
 attendance(cycle_id, user_id, present)   -- needed for attendance stats
-award_events(id, group_id, number, name, period_start, period_end, status)  -- replaces year; one open at a time
-award_categories(id, event_id, name, type, gender_filter)
-award_nominees(id, category_id, movie_id, person_id, user_id)
+award_events(id, group_id, number, name, period_start, period_end, status, reveal_step)  -- one open at a time
+award_categories(id, event_id, name, type, pool, sort_order)   -- pool: which nominees it draws from
+award_nominees(id, category_id, key, movie_id, person_id, user_id, write_in, on_ballot)
+award_nominations(nominee_id, user_id)   -- up to 3 per member per category
 ballots(id, category_id, user_id, ranked_nominee_ids)
 ```
 
@@ -199,7 +200,8 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
      - Done since: admin settings (above); the watch log and night pages name the game, and "How we got here" tells it the way it played (knockout order, the bracket with who called each matchup and any shown votes, the doors in the order they opened); "Luck vs. choice" on the Stats page (average score for chance picks, group picks, overruled picks and no-game picks, and per game).
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
-4. **Awards** — event setup (period picker, auto-name), auto-nominees, nominations, ballots, ranked-choice tally, live reveal, award stats. Mocked up at `/awards-mockup`.
+4. **Awards** — ✅ event setup (period picker, auto-name, categories), nominee pools, nominations with write-ins, ranked ballots, instant-runoff count, live envelope reveal, nav banner.
+   - Not yet: award stats (on the Stats and movie pages), deadline reminders.
 5. **Polish** — Year in Review, stat callouts across the app, calendar invite, mobile pass, theater theme, replay + clip export.
 6. **Deploy** — image publishing, Cloudflare Tunnel + Access, backup job.
 

@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/history", label: "Watch log" },
   { href: "/stats", label: "Stats" },
   { href: "/movies", label: "Movies" },
+  { href: "/awards", label: "Awards" },
 ];
 
 export function NavLinks() {

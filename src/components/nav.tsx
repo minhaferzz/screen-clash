@@ -5,9 +5,11 @@ import { Avatar } from "./avatar";
 import { NavSettingsLink } from "./nav-settings-link";
 import { VoteBanner } from "./vote-banner";
 import { getVoteBanner } from "@/lib/vote-banner";
+import { AwardsBanner } from "./awards-banner";
+import { getAwardsBanner } from "@/lib/awards";
 
 export async function Nav({ membership }: { membership: Membership }) {
-  const vote = await getVoteBanner(membership);
+  const [vote, awards] = await Promise.all([getVoteBanner(membership), getAwardsBanner(membership)]);
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur">
       {/* Mobile: brand + user on the first row, links on a scrollable second row.
@@ -39,6 +41,7 @@ export async function Nav({ membership }: { membership: Membership }) {
         </NavSettingsLink>
       </nav>
       {vote && <VoteBanner info={vote} />}
+      {awards && <AwardsBanner info={awards} />}
     </header>
   );
 }
