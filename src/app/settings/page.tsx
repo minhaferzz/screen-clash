@@ -40,7 +40,7 @@ export default async function SettingsPage() {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-10 md:max-w-4xl">
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">Settings</h1>
 
         <SettingsSection title="You" about="How the group sees you.">
