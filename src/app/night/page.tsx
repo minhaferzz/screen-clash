@@ -66,7 +66,7 @@ export default async function NightPage() {
           </div>
           {cycle.status !== "scheduled" && (
             <div className="flex shrink-0 gap-2 sm:gap-3">
-              <Link href="/night/lock" className="btn-ghost flex-1 sm:flex-none">
+              <Link href="/night/lock" className="btn-secondary flex-1 sm:flex-none">
                 {wheelPick ? "Pick something else" : "Just pick one"}
               </Link>
               {wheelPick ? (
@@ -129,7 +129,7 @@ export default async function NightPage() {
                     ✓ We watched it
                   </ActionButton>
                 )}
-                <ActionButton action={unlock.bind(null, cycle.id)} className="btn-ghost">
+                <ActionButton action={unlock.bind(null, cycle.id)} className="btn-secondary">
                   Change the pick
                 </ActionButton>
               </div>
@@ -191,7 +191,7 @@ export default async function NightPage() {
                   </div>
                   <ActionButton
                     action={withdrawNomination.bind(null, n.nominationId)}
-                    className="btn-ghost shrink-0 px-3 py-1 text-xs hover:border-marquee hover:text-marquee"
+                    className="btn-secondary shrink-0 px-3 py-1 text-xs"
                   >
                     Withdraw
                   </ActionButton>

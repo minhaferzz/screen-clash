@@ -525,7 +525,7 @@ export function Spinner({
             ].map((b) => (
               <button
                 key={b.label}
-                className="btn-ghost flex-col gap-0.5 px-1 py-2 text-xs"
+                className="btn-secondary flex-col gap-0.5 px-1 py-2 text-xs"
                 // Undo and Re-spin need a spin to take back; Reset works any time.
                 disabled={locked || animating || busy || (b.label !== "Reset" && log.length === 0)}
                 onClick={b.run}

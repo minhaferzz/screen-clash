@@ -42,15 +42,12 @@ export function WinnerActions({
         )
       )}
       {onObjection && (
-        <button
-          className={`btn-ghost border-marquee text-marquee hover:bg-marquee/10 ${s}`}
-          onClick={onObjection}
-        >
+        <button className={`btn-secondary ${s}`} onClick={onObjection}>
           🚨 OBJECTION!
         </button>
       )}
       {onClose && (
-        <button className={`btn-ghost ${s}`} onClick={onClose}>
+        <button className={`btn-secondary ${s}`} onClick={onClose}>
           Close
         </button>
       )}

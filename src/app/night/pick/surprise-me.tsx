@@ -90,7 +90,7 @@ export function SurpriseMe({
         </>
       )}
       <button
-        className="btn-ghost"
+        className="btn-secondary"
         disabled={disabled || rolling !== null}
         onClick={() => void go()}
       >

@@ -40,7 +40,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   return (
     <button
       type="button"
-      className={`btn-ghost shrink-0 whitespace-nowrap bg-surface-2 hover:border-muted/40 ${state === "copied" ? "text-emerald-300" : ""}`}
+      className={`btn-secondary shrink-0 whitespace-nowrap ${state === "copied" ? "text-emerald-300" : ""}`}
       onClick={async () => {
         setState((await copy(text)) ? "copied" : "failed");
         setTimeout(() => setState("idle"), 2000);

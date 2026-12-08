@@ -75,7 +75,7 @@ export default async function Home() {
             <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
               Welcome, {user.name}
             </h1>
-            <Link href="/movies" className="btn-ghost">
+            <Link href="/movies" className="btn-secondary">
               Search movies
             </Link>
           </div>

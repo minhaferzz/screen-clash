@@ -31,7 +31,7 @@ export function PlayControl({
   className?: string;
 }) {
   return playing ? (
-    <button className={`btn-ghost ${BOX} ${className}`} onClick={onSkip}>
+    <button className={`btn-secondary ${BOX} ${className}`} onClick={onSkip}>
       Skip to the result ⏭
     </button>
   ) : waiting ? (

@@ -48,14 +48,11 @@ export function SubmitButton({
   const showing = pending ? 1 : done ? 2 : 0;
   // Nothing changed since the last save (and not mid-save or just saved): nothing to do.
   const idle = !className && dirty === false && !pending && !done;
-  const look =
-    className || dirty === null
-      ? `${className ?? "btn-ghost"} ${done ? "text-emerald-300" : ""}`
-      : done
-        ? "btn-ghost border-emerald-400/40 bg-emerald-400/15 text-emerald-300"
-        : idle
-          ? "btn-ghost cursor-default border-border/60 text-muted/50 hover:bg-transparent disabled:opacity-100"
-          : "btn-primary border border-gold";
+  // Gold once there's something to save; otherwise the plain secondary button (dimmed
+  // while idle, green text for "Saved ✓", like "Copied ✓").
+  const look = `${
+    className ?? (dirty && !done ? "btn-primary" : "btn-secondary")
+  } ${done ? "text-emerald-300" : ""}`;
   return (
     <button className={`${look} shrink-0 whitespace-nowrap`} disabled={pending || idle}>
       {/* All three labels share one grid cell, so the button is always as wide as the

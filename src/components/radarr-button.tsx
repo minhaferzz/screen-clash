@@ -72,7 +72,7 @@ export function RadarrButton({
           disabled={pending}
           aria-haspopup={menu ? "menu" : undefined}
           aria-expanded={menu ? open : undefined}
-          className="btn-ghost px-3 py-1.5 text-sm whitespace-nowrap"
+          className="btn-secondary px-3 py-1.5 text-sm whitespace-nowrap"
         >
           <span aria-hidden>⬇</span> {pending ? "Sending…" : label}
           {menu && (

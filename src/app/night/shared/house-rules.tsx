@@ -32,7 +32,7 @@ export function HouseRules({
       {children}
       <div className="grid grid-cols-2 gap-2">
         <button
-          className="btn-ghost flex-col gap-0.5 px-1 py-2 text-xs"
+          className="btn-secondary flex-col gap-0.5 px-1 py-2 text-xs"
           disabled={disabled || !canUndo}
           onClick={onUndo}
         >
@@ -42,7 +42,7 @@ export function HouseRules({
           Undo
         </button>
         <button
-          className="btn-ghost flex-col gap-0.5 px-1 py-2 text-xs"
+          className="btn-secondary flex-col gap-0.5 px-1 py-2 text-xs"
           disabled={disabled}
           onClick={() => {
             if (window.confirm(`Throw out ${noun} and reopen nominations?`)) onReset();

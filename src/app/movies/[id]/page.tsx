@@ -105,7 +105,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                 {group.withdrawId !== null && (
                   <ActionButton
                     action={withdrawNomination.bind(null, group.withdrawId)}
-                    className="btn-ghost px-3 py-1.5 text-sm"
+                    className="btn-secondary px-3 py-1.5 text-sm"
                   >
                     Withdraw nomination
                   </ActionButton>
@@ -115,7 +115,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                     href={`https://www.youtube.com/watch?v=${movie.trailerKey}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn-ghost px-3 py-1.5 text-sm"
+                    className="btn-secondary px-3 py-1.5 text-sm"
                   >
                     ▶ Trailer
                   </a>
@@ -123,7 +123,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                 {!group.inLibrary && (
                   <ActionButton
                     action={addToLibrary.bind(null, movie.id)}
-                    className="btn-ghost px-3 py-1.5 text-sm"
+                    className="btn-secondary px-3 py-1.5 text-sm"
                   >
                     ＋ Add to library
                   </ActionButton>

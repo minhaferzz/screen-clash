@@ -80,7 +80,7 @@ export function VotePanel({
         {[a, b].map((m) => (
           <button
             key={m.movieId}
-            className="btn-ghost min-w-0 px-3"
+            className="btn-secondary min-w-0 px-3"
             disabled={disabled}
             onClick={() => onPick(m.movieId)}
           >

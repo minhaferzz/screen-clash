@@ -26,11 +26,13 @@ body {
 }
 
 @layer components {
+  /* The two button styles. Primary: the one thing to do here, in gold. Secondary: everything
+     else, a raised button on the card. Text links (Remove, Reset link…) stay plain links. */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2 font-semibold text-black transition hover:bg-gold-dark disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-gold bg-gold px-4 py-2 font-semibold text-black transition hover:border-gold-dark hover:bg-gold-dark disabled:cursor-default disabled:opacity-50;
   }
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-foreground transition hover:bg-surface-2 disabled:opacity-50;
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface-2 px-4 py-2 text-foreground transition hover:border-muted/40 hover:bg-border disabled:cursor-default disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface-2;
   }
   /* A recessed well, darker than the card it sits on; gold glow when focused */
   .input {
