@@ -110,7 +110,7 @@ const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 const INTENSITIES: { value: Intensity; label: string }[] = [
   { value: "chill", label: "Chill" },
   { value: "normal", label: "Normal" },
-  { value: "hollywood", label: "Full Hollywood" },
+  { value: "hollywood", label: "Hollywood" },
 ];
 
 /**
@@ -571,9 +571,86 @@ export function Spinner({
         )}
       </div>
 
-      <aside className="space-y-6">
-        <div className="card space-y-3 p-4 text-sm">
-          <h2 className="font-display text-2xl tracking-wide text-gold">The show</h2>
+      <aside className="min-w-0 space-y-4 text-sm">
+        {/* The round so far */}
+        <section className="card overflow-hidden">
+          <header className="flex items-baseline justify-between px-4 pt-3">
+            <h2 className="font-display text-xl tracking-wider text-gold">Knocked out</h2>
+            <span className="text-xs text-muted">
+              {shownLog.length} of {Math.max(nominees.length - 1, 0)}
+            </span>
+          </header>
+          {shownLog.length === 0 ? (
+            <p className="px-4 pb-3 pt-1 text-muted">Nobody yet. Give it a spin.</p>
+          ) : (
+            <ol className="px-2 pb-2 pt-1">
+              {shownLog.map((l) => (
+                <li key={l.id} className="flex items-center gap-3 rounded-md px-2 py-1.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold tabular-nums text-muted">
+                    {l.round}
+                  </span>
+                  <span
+                    className="min-w-0 truncate text-muted line-through decoration-marquee/60"
+                    title={l.title}
+                  >
+                    {l.title}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="flex items-center gap-2 border-t border-border px-4 py-2 text-xs text-muted">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-emerald-400" : "bg-muted"}`}
+            />
+            {connected ? "Live: everyone sees the same spin" : "Offline: only you see your spins"}
+          </p>
+        </section>
+
+        {/* Bending the rules */}
+        <section className="card space-y-3 p-4">
+          <header>
+            <h2 className="font-display text-xl tracking-wider text-gold">House rules</h2>
+            <p className="text-xs text-muted">The wheel suggests. You decide.</p>
+          </header>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: "Undo", icon: "↩", run: () => act(() => undoSpin(cycleId)) },
+              { label: "Re-spin", icon: "↻", run: () => act(() => respin(cycleId)) },
+              {
+                label: "Reset",
+                icon: "⟲",
+                run: () => {
+                  if (window.confirm("Put every movie back on the wheel and reopen nominations?")) {
+                    void act(() => resetSpinner(cycleId));
+                  }
+                },
+              },
+            ].map((b) => (
+              <button
+                key={b.label}
+                className="btn-ghost flex-col gap-0.5 px-1 py-2 text-xs"
+                disabled={locked || animating || busy || log.length === 0}
+                onClick={b.run}
+              >
+                <span aria-hidden className="text-base leading-none">
+                  {b.icon}
+                </span>
+                {b.label}
+              </button>
+            ))}
+          </div>
+          <Link href="/night/lock" className="block text-xs text-gold hover:underline">
+            Skip the wheel and pick →
+          </Link>
+        </section>
+
+        {/* This viewer's own settings */}
+        <section className="card space-y-3 p-4">
+          <header className="flex items-baseline justify-between">
+            <h2 className="font-display text-xl tracking-wider text-gold">Your show</h2>
+            <span className="text-xs text-muted">Just for you</span>
+          </header>
           <div
             role="radiogroup"
             aria-label="Intensity"
@@ -585,7 +662,7 @@ export function Spinner({
                 role="radio"
                 aria-checked={settings.intensity === o.value}
                 onClick={() => updateShowSettings({ intensity: o.value })}
-                className={`rounded-md px-1 py-1.5 text-xs leading-tight transition ${
+                className={`rounded-md py-1.5 text-xs transition ${
                   settings.intensity === o.value
                     ? "bg-gold font-semibold text-black"
                     : "text-muted hover:text-foreground"
@@ -595,100 +672,30 @@ export function Spinner({
               </button>
             ))}
           </div>
-          <label className="flex cursor-pointer items-center justify-between">
-            <span className="text-muted">Sound</span>
-            <button
-              role="switch"
-              aria-checked={!settings.muted}
-              onClick={() => {
-                unlockAudio();
-                updateShowSettings({ muted: !settings.muted });
-              }}
-              className="rounded-md px-2 py-1 hover:bg-surface-2"
-            >
-              {settings.muted ? "🔇 Off" : "🔊 On"}
-            </button>
-          </label>
-          <label className="flex cursor-pointer items-center justify-between">
-            <span className="text-muted">Violent exits</span>
-            <button
-              role="switch"
-              aria-checked={settings.violence}
-              onClick={() => updateShowSettings({ violence: !settings.violence })}
-              className="rounded-md px-2 py-1 hover:bg-surface-2"
-            >
-              {settings.violence ? "🩸 On" : "🧸 Off"}
-            </button>
-          </label>
-          <p className="text-xs text-muted">
-            {settings.violence
-              ? "Cartoon violence: sniped, guillotined, blown up, and arcade finishers."
-              : "Sniped, guillotined, blown-up and arcade-finisher exits are swapped for family-friendly ones."}
-          </p>
           {reduced && (
             <p className="text-xs text-muted">
-              Your device asks for reduced motion, so you get the chill show.
+              Your device asks for reduced motion, so it&apos;s Chill.
             </p>
           )}
-          <p className="text-xs text-muted">Just for you. Everyone picks their own.</p>
-        </div>
-
-        <div className="card p-4">
-          <h2 className="font-display text-2xl tracking-wide text-gold">Eliminated</h2>
-          {shownLog.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">Nobody yet.</p>
-          ) : (
-            <ol className="mt-2 space-y-1 text-sm">
-              {shownLog.map((l) => (
-                <li key={l.id}>
-                  <span className="text-muted">Round {l.round}:</span> {l.title}
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        <div className="card space-y-2 p-4 text-sm">
-          <h2 className="font-display text-2xl tracking-wide text-gold">House rules</h2>
-          <p className="text-muted">It&apos;s just a suggestion. Bend it however you like.</p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button
-              className="btn-ghost px-3 py-1 text-sm"
-              disabled={locked || animating || busy || log.length === 0}
-              onClick={() => act(() => undoSpin(cycleId))}
-            >
-              ↩ Undo last
-            </button>
-            <button
-              className="btn-ghost px-3 py-1 text-sm"
-              disabled={locked || animating || busy || log.length === 0}
-              onClick={() => act(() => respin(cycleId))}
-            >
-              🔁 Re-spin last
-            </button>
-            <button
-              className="btn-ghost px-3 py-1 text-sm"
-              disabled={locked || animating || busy || log.length === 0}
-              onClick={() => {
-                if (window.confirm("Put every movie back on the wheel and reopen nominations?")) {
-                  void act(() => resetSpinner(cycleId));
-                }
-              }}
-            >
-              ⟲ Reset all
-            </button>
-          </div>
-          <Link href="/night/lock" className="block pt-2 text-gold underline">
-            Skip the wheel and pick →
-          </Link>
-        </div>
-
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <span
-            className={`inline-block h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-muted"}`}
+          <Toggle
+            label="Sound"
+            on={!settings.muted}
+            onChange={(on) => {
+              unlockAudio();
+              updateShowSettings({ muted: !on });
+            }}
           />
-          {connected ? "Live: everyone sees the same spin" : "Offline: only you see your spins"}
-        </p>
+          <Toggle
+            label="Violent exits"
+            hint={
+              settings.violence
+                ? "Cartoon gore and arcade finishers"
+                : "Swapped for family-friendly ones"
+            }
+            on={settings.violence}
+            onChange={(on) => updateShowSettings({ violence: on })}
+          />
+        </section>
       </aside>
 
       {overlay?.kind === "countdown" && <Countdown n={overlay.n} />}
@@ -705,5 +712,40 @@ export function Spinner({
         />
       )}
     </div>
+  );
+}
+
+/** A labelled on/off switch. */
+function Toggle({
+  label,
+  hint,
+  on,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex w-full items-center justify-between gap-3 text-left"
+    >
+      <span>
+        <span className="block">{label}</span>
+        {hint && <span className="block text-xs text-muted">{hint}</span>}
+      </span>
+      <span
+        aria-hidden
+        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-gold" : "bg-surface-2 ring-1 ring-border"}`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full shadow transition-all ${on ? "left-[18px] bg-black" : "left-0.5 bg-muted"}`}
+        />
+      </span>
+    </button>
   );
 }

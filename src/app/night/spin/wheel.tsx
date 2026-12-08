@@ -54,7 +54,7 @@ export function Wheel({
   return (
     <svg
       viewBox={`${-R} ${-R} ${SIZE} ${SIZE}`}
-      className="pointer-events-none w-[min(560px,90vw)] overflow-visible drop-shadow-[0_0_40px_rgba(245,196,81,0.3)]"
+      className="pointer-events-none w-[min(560px,84vw)] overflow-visible drop-shadow-[0_0_40px_rgba(245,196,81,0.3)]"
       style={{
         transform: `rotate(${rotation}deg)`,
         filter: blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : undefined,

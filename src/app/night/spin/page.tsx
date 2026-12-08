@@ -16,14 +16,22 @@ export default async function SpinPage() {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-5xl px-6 py-8">
-        <div className="flex items-baseline justify-between">
-          <h1 className="font-display text-5xl tracking-wide">
-            The Showdown <span className="text-muted">· {nightTitle(cycle.watchDate)}</span>
-          </h1>
-          <Link href="/night" className="text-sm text-muted hover:text-foreground">
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        {/* Phones: back link on top, date under the title. sm and up: one row. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+          <Link
+            href="/night"
+            className="text-sm text-muted hover:text-foreground sm:order-last sm:shrink-0"
+          >
             ← Back to the round
           </Link>
+          <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
+            The Showdown{" "}
+            <span className="block text-2xl text-muted sm:inline sm:text-5xl">
+              <span className="hidden sm:inline">· </span>
+              {nightTitle(cycle.watchDate)}
+            </span>
+          </h1>
         </div>
         <Spinner
           cycleId={cycle.id}
