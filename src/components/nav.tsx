@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Membership } from "@/lib/group";
 import { NavLinks } from "./nav-links";
+import { Avatar } from "./avatar";
 import { VoteBanner } from "./vote-banner";
 import { getVoteBanner } from "@/lib/vote-banner";
 
@@ -26,6 +27,12 @@ export async function Nav({ membership }: { membership: Membership }) {
           title="Settings"
           className="order-2 ml-auto flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted transition-colors hover:bg-surface hover:text-foreground sm:order-3"
         >
+          <Avatar
+            userId={membership.user.id}
+            name={membership.user.name}
+            url={membership.user.avatarUrl}
+            size="xs"
+          />
           <span className="max-w-[9rem] truncate">{membership.user.name}</span>
           {membership.role === "admin" && (
             <span className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-gold">admin</span>

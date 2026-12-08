@@ -98,6 +98,7 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
 export type ReviewView = {
   userId: number;
   name: string;
+  avatarUrl: string | null;
   rating: number | null;
   notes: string | null;
   favPerson: string | null;
@@ -117,7 +118,7 @@ export type NightDetail = {
   othersCount: number;
   avgRating: number | null;
   attendees: { userId: number; name: string; present: boolean }[];
-  members: { id: number; name: string }[];
+  members: { id: number; name: string; avatarUrl: string | null }[];
   spins: { round: number; title: string }[];
   nominees: { title: string; by: string; eliminatedRound: number | null }[];
 };
@@ -142,6 +143,7 @@ export async function getNight(
         id: reviews.id,
         userId: reviews.userId,
         name: users.name,
+        avatarUrl: users.avatarUrl,
         rating: reviews.rating,
         notes: reviews.notes,
         favPersonId: reviews.favPersonId,
@@ -163,7 +165,7 @@ export async function getNight(
       .innerJoin(users, eq(users.id, attendance.userId))
       .where(eq(attendance.cycleId, cycleId)),
     db
-      .select({ id: users.id, name: users.name })
+      .select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl })
       .from(schema.groupMembers)
       .innerJoin(users, eq(users.id, schema.groupMembers.userId))
       .where(eq(schema.groupMembers.groupId, group.id))
@@ -216,6 +218,7 @@ export async function getNight(
       ? othersAll.map((r) => ({
           userId: r.userId,
           name: r.name,
+          avatarUrl: r.avatarUrl,
           rating: r.rating,
           notes: r.notes,
           favPerson: r.favPerson,

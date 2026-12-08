@@ -63,4 +63,5 @@ admin; everyone else joins via the invite link (Settings, or "Copy invite link" 
 docker exec movienight-db-1 pg_dump -U movienight movienight | gzip > /mnt/user/backups/movienight-$(date +%F).sql.gz
 ```
 
-Run that nightly from the User Scripts plugin.
+Run that nightly from the User Scripts plugin. Everything lives in Postgres, profile photos
+included (small WebP squares in the `avatars` table), so the dump is a complete backup.

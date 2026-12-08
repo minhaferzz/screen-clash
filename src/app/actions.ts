@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/group";
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { SELECTOR_LIST, isFamily } from "@/lib/selectors";
+import { avatarPath, toAvatar } from "@/lib/avatar";
 
 /** First person to arrive creates the group and becomes its admin. */
 export async function createGroup(formData: FormData) {
@@ -59,6 +60,39 @@ export async function updateMyName(formData: FormData) {
     .slice(0, 40);
   if (!name) return;
   await db.update(schema.users).set({ name }).where(eq(schema.users.id, user.id));
+  revalidatePath("/", "layout");
+}
+
+/** Your photo: shrunk to a small square and saved in the database. */
+export async function uploadAvatar(formData: FormData): Promise<{ error?: string }> {
+  const { user } = await requireMember();
+  const file = formData.get("photo");
+  if (!(file instanceof File)) return { error: "Pick a photo first" };
+  const image = await toAvatar(file);
+  if (!image) return { error: "That doesn't look like a photo we can use. Try a JPEG or PNG." };
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(schema.avatars)
+      .values({ userId: user.id, image, updatedAt: now })
+      .onConflictDoUpdate({ target: schema.avatars.userId, set: { image, updatedAt: now } });
+    await tx
+      .update(schema.users)
+      .set({ avatarUrl: avatarPath(user.id, now.getTime()) })
+      .where(eq(schema.users.id, user.id));
+  });
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Back to initials. */
+export async function removeAvatar() {
+  const { user } = await requireMember();
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.avatars).where(eq(schema.avatars.userId, user.id));
+    await tx.update(schema.users).set({ avatarUrl: null }).where(eq(schema.users.id, user.id));
+  });
   revalidatePath("/", "layout");
 }
 

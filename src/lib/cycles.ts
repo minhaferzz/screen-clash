@@ -49,6 +49,7 @@ export type Nominee = {
   runtime: number | null;
   nominatedBy: string;
   nominatedById: number;
+  nominatedByAvatar: string | null;
   eliminatedRound: number | null;
   /** Added in the last few seconds (for a highlight) */
   justAdded: boolean;
@@ -70,6 +71,7 @@ export async function getNominees(cycleId: number, groupId: number): Promise<Nom
       runtime: schema.movies.runtime,
       nominatedBy: schema.users.name,
       nominatedById: schema.users.id,
+      nominatedByAvatar: schema.users.avatarUrl,
       eliminatedRound: schema.nominations.eliminatedRound,
       justAdded: sql<boolean>`${schema.nominations.createdAt} > now() - interval '10 seconds'`,
     })

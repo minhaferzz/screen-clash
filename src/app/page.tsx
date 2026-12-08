@@ -44,6 +44,7 @@ export default async function Home() {
         name: schema.users.name,
         email: schema.users.email,
         role: schema.groupMembers.role,
+        avatarUrl: schema.users.avatarUrl,
         joinedAt: schema.groupMembers.joinedAt,
       })
       .from(schema.groupMembers)

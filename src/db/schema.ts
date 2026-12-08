@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   date,
   integer,
   jsonb,
@@ -23,8 +24,21 @@ export const users = pgTable("users", {
   id: id(),
   email: text().notNull().unique(),
   name: text().notNull(),
+  /** Where their photo is served (versioned so browsers can cache it); null shows initials */
   avatarUrl: text(),
   createdAt: createdAt(),
+});
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** Profile photos, kept in Postgres so the normal database backup includes them. */
+export const avatars = pgTable("avatars", {
+  userId: integer()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** A square WebP, AVATAR_SIZE px */
+  image: bytea().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
 export const groups = pgTable("groups", {

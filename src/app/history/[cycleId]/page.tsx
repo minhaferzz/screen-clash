@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SELECTORS, isSelectorId, selectorOf } from "@/lib/selectors";
+import { Avatar } from "@/components/avatar";
 import { getGameStory } from "@/lib/history-games";
 import { SelectorIcon } from "@/components/selector-icon";
 import { BackLink } from "@/components/back-link";
@@ -177,7 +178,10 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
                     {night.others.map((r) => (
                       <li key={r.userId} className="card p-4">
                         <div className="flex items-baseline justify-between">
-                          <p className="font-semibold">{r.name}</p>
+                          <p className="flex items-center gap-2 font-semibold">
+                            <Avatar userId={r.userId} name={r.name} url={r.avatarUrl} />
+                            {r.name}
+                          </p>
                           {r.rating !== null && (
                             <p className="font-display text-2xl text-gold sm:text-3xl">
                               {r.rating}
@@ -208,9 +212,18 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
                     const canEdit = m.id === user.id || role === "admin";
                     return (
                       <li key={m.id} className="flex items-center justify-between gap-2">
-                        <span className={p === false ? "text-muted line-through" : ""}>
-                          {p === true ? "✓ " : p === false ? "✗ " : "· "}
-                          {m.name}
+                        <span
+                          className={`flex min-w-0 items-center gap-2 ${p === false ? "text-muted line-through" : ""}`}
+                        >
+                          <Avatar
+                            userId={m.id}
+                            name={m.name}
+                            url={m.avatarUrl}
+                            size="xs"
+                            className={p === true ? "" : "opacity-40"}
+                          />
+                          <span className="truncate">{m.name}</span>
+                          {p === true && <span className="text-emerald-300">✓</span>}
                         </span>
                         {canEdit && (
                           <span className="flex gap-2 text-xs">

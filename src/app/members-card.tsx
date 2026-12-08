@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { MemberStatus } from "@/lib/member-status";
 import { CopyButton } from "@/components/copy-button";
+import { Avatar } from "@/components/avatar";
 
-type Member = { id: number; name: string; role: "admin" | "member" };
+type Member = { id: number; name: string; role: "admin" | "member"; avatarUrl: string | null };
 
 /**
  * The home page's Members: who's in the group, and who we're waiting on (nominations
@@ -71,36 +72,39 @@ export function MembersCard({
                 ? `/history/${lastNight.cycleId}`
                 : null;
           const tile = (
-            <>
-              <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-                <span className="min-w-0 truncate">{m.name}</span>
-                {you && <span className="text-xs text-muted">(you)</span>}
-                {m.role === "admin" && <span className="text-xs text-gold">admin</span>}
-              </p>
-              {lines.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
-                  {lines.map((l) => (
-                    <span key={l.kind} className="flex items-center gap-1.5 whitespace-nowrap">
-                      <Mark state={l.state} />
-                      {l.text}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+              <Avatar userId={m.id} name={m.name} url={m.avatarUrl} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
+                  <span className="min-w-0 truncate">{m.name}</span>
+                  {you && <span className="text-xs text-muted">(you)</span>}
+                  {m.role === "admin" && <span className="text-xs text-gold">admin</span>}
+                </p>
+                {lines.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
+                    {lines.map((l) => (
+                      <span key={l.kind} className="flex items-center gap-1.5 whitespace-nowrap">
+                        <Mark state={l.state} />
+                        {l.text}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           );
           return (
             <li key={m.id}>
               {href ? (
                 <Link
                   href={href}
-                  className="block h-full rounded-lg bg-surface-2 px-4 py-3 ring-1 ring-gold/40 transition hover:ring-gold"
+                  className="block h-full rounded-lg bg-surface-2 px-3 py-3 sm:px-4 ring-1 ring-gold/40 transition hover:ring-gold"
                 >
                   {tile}
                 </Link>
               ) : (
                 <div
-                  className={`h-full rounded-lg bg-surface-2 px-4 py-3 ${you ? "ring-1 ring-gold/40" : ""}`}
+                  className={`h-full rounded-lg bg-surface-2 px-3 py-3 sm:px-4 ${you ? "ring-1 ring-gold/40" : ""}`}
                 >
                   {tile}
                 </div>

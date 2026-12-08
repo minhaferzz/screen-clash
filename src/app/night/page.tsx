@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
+import { Avatar } from "@/components/avatar";
 import { db, schema } from "@/db";
 import { requireMember } from "@/lib/group";
 import { getActiveCycle, getNominees } from "@/lib/cycles";
@@ -297,9 +298,16 @@ function NomineeCard({
       >
         {n.title}
       </p>
-      <div className="flex items-baseline justify-between gap-2 text-xs text-muted">
-        <span className="truncate">
-          {n.year} · {n.nominatedBy}
+      <div className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {n.year && <span className="shrink-0">{n.year} ·</span>}
+          <Avatar
+            userId={n.nominatedById}
+            name={n.nominatedBy}
+            url={n.nominatedByAvatar}
+            size="xs"
+          />
+          <span className="truncate">{n.nominatedBy}</span>
         </span>
         {canWithdraw && (
           <ActionButton

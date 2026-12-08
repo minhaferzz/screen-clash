@@ -6,6 +6,7 @@ import { updateMyName } from "../actions";
 import { GroupSettings } from "./group-settings";
 import { PickingSettings } from "./picking-settings";
 import { SettingsSection } from "./settings-section";
+import { AvatarPicker } from "./avatar-picker";
 
 /**
  * Settings, in sections: you, the group, and how the movie gets picked. Members see their
@@ -24,6 +25,7 @@ export default async function SettingsPage() {
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">Settings</h1>
 
         <SettingsSection title="You" about="How the group sees you.">
+          <AvatarPicker userId={user.id} name={user.name} url={user.avatarUrl} />
           <form action={updateMyName} className="space-y-2">
             <label htmlFor="my-name" className="block text-sm text-muted">
               Display name
