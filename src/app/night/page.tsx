@@ -11,7 +11,7 @@ import { MovieSearch } from "@/components/movie-search";
 import { NightDate } from "./night-date";
 import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
-import { markWatched, nominate, resetRound, unlock } from "./actions";
+import { markWatched, nominate, resetRound, unlock, withdrawNomination } from "./actions";
 import { MyNominations } from "./my-nominations";
 import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
@@ -218,6 +218,8 @@ export default async function NightPage() {
                   pickBadge={n === wheelPick ? selector.pickBadge : null}
                   // Your nomination from the last few seconds gets a brief highlight.
                   fresh={n.nominatedById === user.id && n.justAdded}
+                  // Your own are withdrawn from your list above; admins can pull anyone else's here.
+                  adminWithdraw={open && role === "admin" && n.nominatedById !== user.id}
                 />
               ))}
             </ul>
@@ -241,15 +243,17 @@ function NomineeCard({
   n,
   pickBadge,
   fresh,
+  adminWithdraw,
 }: {
   n: Nominee;
   /** Set on the one movie the selector has left */
   pickBadge: string | null;
   fresh: boolean;
+  adminWithdraw: boolean;
 }) {
   const out = n.eliminatedRound !== null;
   return (
-    <li className={`min-w-0 ${fresh ? "nominee-pop" : ""}`}>
+    <li className={`relative min-w-0 ${fresh ? "nominee-pop" : ""}`}>
       <Link href={`/movies/${n.movieId}`} className="group relative block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -259,13 +263,15 @@ function NomineeCard({
             out ? "opacity-40 grayscale" : ""
           } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
         />
-        <div className="absolute left-2 right-10 top-2 flex flex-wrap gap-1">
+        <div
+          className={`absolute left-2 top-2 flex flex-wrap gap-1 ${adminWithdraw ? "right-10" : "right-2"}`}
+        >
           {out && <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>}
           {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
           {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
         </div>
-        {/* Who nominated it, pinned to the poster's corner */}
-        <span className="absolute right-2 top-2" title={`Nominated by ${n.nominatedBy}`}>
+        {/* Who nominated it, signed in the poster's corner */}
+        <span className="absolute bottom-2 right-2" title={`Nominated by ${n.nominatedBy}`}>
           <Avatar
             userId={n.nominatedById}
             name={n.nominatedBy}
@@ -276,6 +282,17 @@ function NomineeCard({
           <span className="sr-only">Nominated by {n.nominatedBy}</span>
         </span>
       </Link>
+      {adminWithdraw && (
+        <ActionButton
+          action={withdrawNomination.bind(null, n.nominationId)}
+          confirm={`Withdraw ${n.nominatedBy}'s nomination, ${n.title}?`}
+          wrapperClassName="absolute right-2 top-2"
+          className="flex size-7 items-center justify-center rounded-full bg-black/70 text-sm text-muted shadow transition hover:bg-black hover:text-foreground"
+        >
+          <span aria-hidden>✕</span>
+          <span className="sr-only">Withdraw {n.title}</span>
+        </ActionButton>
+      )}
       <p
         className={`mt-2 truncate text-sm font-semibold ${out ? "text-muted" : ""}`}
         title={n.title}
