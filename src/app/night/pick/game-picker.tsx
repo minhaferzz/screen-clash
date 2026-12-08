@@ -33,7 +33,7 @@ export function GamePicker({
       <div
         role="tablist"
         aria-label="Kind of game"
-        className="inline-flex rounded-lg border border-border bg-background p-1"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-background p-1"
       >
         {(Object.keys(FAMILIES) as Family[]).map((f) => (
           <button
@@ -42,7 +42,7 @@ export function GamePicker({
             role="tab"
             aria-selected={f === family}
             onClick={() => setFamily(f)}
-            className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+            className={`truncate rounded-md px-3 py-2 text-sm transition-colors ${
               f === family
                 ? "bg-surface-2 text-foreground shadow-sm"
                 : "text-muted hover:text-foreground"
