@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nightly Postgres backup for Movie Night.
+# Nightly Postgres backup for Screen Clash.
 #
 # Unraid: Settings → User Scripts → Add New Script → paste this file → schedule "Daily"
 # (or a custom cron like "30 4 * * *"). Anywhere else: run it from cron.

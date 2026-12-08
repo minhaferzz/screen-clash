@@ -1,4 +1,4 @@
-# Movie Night — Plan
+# Screen Clash — Plan
 
 A web app for a friend group that meets for movie nights (monthly, weekly, whenever; each night is named by its date): nominate movies, run an over-the-top elimination spinner, log what we watched with ratings/notes, and hold year-end awards.
 

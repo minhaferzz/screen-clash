@@ -1,5 +1,5 @@
 #!/bin/bash
-# Restore a Movie Night backup made by deploy/backup.sh.
+# Restore a Screen Clash backup made by deploy/backup.sh.
 #
 #   ./restore.sh /mnt/user/backups/screen-clash/screen-clash-20270101-043000.dump
 #
@@ -27,7 +27,7 @@ if [ -z "$db" ]; then
   exit 1
 fi
 
-echo "This replaces ALL Movie Night data with: $dump"
+echo "This replaces ALL Screen Clash data with: $dump"
 read -r -p "Type RESTORE to continue: " answer
 [ "$answer" = "RESTORE" ] || { echo "Cancelled."; exit 1; }
 

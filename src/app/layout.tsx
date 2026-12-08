@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const bebas = Bebas_Neue({ variable: "--font-bebas", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: "Movie Night",
+  title: "Screen Clash",
   description: "Pick, watch, rate, and award our movie nights.",
 };
 

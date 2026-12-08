@@ -27,7 +27,7 @@ async function main() {
   });
 
   server.listen(port, hostname, () => {
-    console.log(`> Movie Night on http://localhost:${port} (${dev ? "dev" : "production"})`);
+    console.log(`> Screen Clash on http://localhost:${port} (${dev ? "dev" : "production"})`);
   });
 }
 

@@ -1,4 +1,4 @@
-# Deploying Movie Night
+# Deploying Screen Clash
 
 Unraid + Docker Compose, published to friends through a Cloudflare Tunnel with Cloudflare Access in front.
 Nothing here runs until you do these steps.

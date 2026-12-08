@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Lets phones add the app to the home screen with its own name and icon. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Movie Night",
-    short_name: "Movie Night",
+    name: "Screen Clash",
+    short_name: "Screen Clash",
     description: "Pick, watch, rate, and award our movie nights.",
     start_url: "/",
     display: "standalone",

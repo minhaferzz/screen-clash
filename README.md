@@ -1,4 +1,4 @@
-# Movie Night
+# Screen Clash
 
 Movie-night picker for a friend group, however often you meet. See [PLAN.md](PLAN.md) for the roadmap.
 
