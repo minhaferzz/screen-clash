@@ -1,6 +1,7 @@
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
+import { DirtyForm } from "@/components/dirty-form";
 import { regenerateInvite, updateGroupName, updateNominationCap } from "../actions";
 
 /** Admin: the group's name, how many nominations each member gets, and the invite link. */
@@ -15,7 +16,7 @@ export function GroupSettings({
 }) {
   return (
     <>
-      <form action={updateGroupName} className="space-y-2">
+      <DirtyForm action={updateGroupName} className="space-y-2">
         <label htmlFor="group-name" className="block text-sm text-muted">
           Name
         </label>
@@ -32,9 +33,9 @@ export function GroupSettings({
           />
           <SubmitButton>Save</SubmitButton>
         </div>
-      </form>
+      </DirtyForm>
 
-      <form action={updateNominationCap} className="space-y-2">
+      <DirtyForm action={updateNominationCap} className="space-y-2">
         <label htmlFor="cap" className="block text-sm text-muted">
           Nominations per member, per round
         </label>
@@ -62,7 +63,7 @@ export function GroupSettings({
         <p className="text-xs text-muted">
           Lowering it keeps nominations already made; people just can&apos;t add more.
         </p>
-      </form>
+      </DirtyForm>
 
       {inviteUrl && (
         <div className="space-y-2">
@@ -74,7 +75,7 @@ export function GroupSettings({
               id="invite"
               readOnly
               value={inviteUrl}
-              className="input min-w-0 flex-1 text-xs"
+              className="input input-readonly min-w-0 flex-1 select-all"
             />
             <CopyButton text={inviteUrl} />
           </div>

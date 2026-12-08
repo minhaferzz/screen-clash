@@ -2,6 +2,7 @@ import { requireMember } from "@/lib/group";
 import { buildInviteUrl } from "@/lib/invite";
 import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
+import { DirtyForm } from "@/components/dirty-form";
 import { updateMyName } from "../actions";
 import { GroupSettings } from "./group-settings";
 import { PickingSettings } from "./picking-settings";
@@ -26,12 +27,14 @@ export default async function SettingsPage() {
 
         <SettingsSection title="You" about="How the group sees you.">
           <AvatarPicker userId={user.id} name={user.name} url={user.avatarUrl} />
-          <form action={updateMyName} className="space-y-2">
+          <DirtyForm action={updateMyName} className="space-y-2">
             <label htmlFor="my-name" className="block text-sm text-muted">
               Display name
             </label>
             <div className="flex gap-2">
+              {/* Keyed on the saved name so the form's reset after saving shows it. */}
               <input
+                key={user.name}
                 id="my-name"
                 name="name"
                 defaultValue={user.name}
@@ -39,7 +42,7 @@ export default async function SettingsPage() {
               />
               <SubmitButton>Save</SubmitButton>
             </div>
-          </form>
+          </DirtyForm>
         </SettingsSection>
 
         {admin ? (
