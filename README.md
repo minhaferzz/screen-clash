@@ -66,3 +66,7 @@ docker exec screen-clash-db-1 pg_dump -U movienight movienight | gzip > /mnt/use
 
 Run that nightly from the User Scripts plugin. Everything lives in Postgres, profile photos
 included (small WebP squares in the `avatars` table), so the dump is a complete backup.
+
+## License
+
+[MIT](LICENSE)
