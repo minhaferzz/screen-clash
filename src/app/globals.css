@@ -359,3 +359,9 @@ body {
     animation-duration: 1ms;
   }
 }
+
+/* The browser's own clear (×) in search boxes: gray, to match, rather than link blue */
+input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(1.4);
+  cursor: pointer;
+}

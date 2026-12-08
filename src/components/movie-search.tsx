@@ -10,6 +10,8 @@ export type SearchResult = {
   posterPath: string | null;
   overview: string;
   rating: number;
+  /** Our id for it, if it's in the group's library */
+  libraryMovieId?: number | null;
 };
 
 type PickOutcome = { error?: string } | void;

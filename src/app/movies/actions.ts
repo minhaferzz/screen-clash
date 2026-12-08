@@ -21,6 +21,14 @@ export async function addMovie(tmdbId: number) {
   redirect(`/movies/${id}`);
 }
 
+/** From the home page's search: open a movie's page (fetching it from TMDB if we've never
+ * seen it) without adding it to the library. Its page has "Add to library". */
+export async function openMovie(tmdbId: number) {
+  await requireMember();
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) throw new Error("Bad TMDB id");
+  redirect(`/movies/${await cacheMovie(tmdbId)}`);
+}
+
 export async function addToLibrary(movieId: number): Promise<{ error?: string }> {
   const { user, group } = await requireMember();
   if (!Number.isInteger(movieId)) return { error: "Bad movie id" };
