@@ -20,6 +20,17 @@ npm run dev                 # http://localhost:3000 (Next.js + Socket.IO via ser
 With `AUTH_MODE=dev` you sign in at `/dev-login` with any email. Use a second email
 (e.g. in a private window) to test as another member. Migrations apply automatically on startup.
 
+### Demo data
+
+```bash
+npm run seed:demo           # creates + fills a separate movienight_demo database
+npm run dev:demo            # http://localhost:3010 against it; sign in as alex@demo.test
+```
+
+The seed only writes to a database whose name contains "demo", and refuses one that already
+has a group (drop it to reseed: `docker compose exec db dropdb -U movienight movienight_demo`).
+Dev-login cookies are shared across localhost ports, so signing in on one server signs you in on both.
+
 Changing the schema (`src/db/schema.ts`): run `npm run db:generate` and commit the new file in `drizzle/`.
 
 ## Deploying on Unraid

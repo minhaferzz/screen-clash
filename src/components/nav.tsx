@@ -11,6 +11,12 @@ export function Nav({ membership }: { membership: Membership }) {
         <Link href="/night" className="text-sm text-muted hover:text-foreground">
           This round
         </Link>
+        <Link href="/history" className="text-sm text-muted hover:text-foreground">
+          Watch log
+        </Link>
+        <Link href="/stats" className="text-sm text-muted hover:text-foreground">
+          Stats
+        </Link>
         <Link href="/movies" className="text-sm text-muted hover:text-foreground">
           Movies
         </Link>

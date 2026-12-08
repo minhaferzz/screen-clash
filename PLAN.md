@@ -118,7 +118,8 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
 2. **Nominations & spinner**
    - ✅ 2a: monthly cycle, nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
    - 2b: the show — animations, sound, face-off, winner reveal, OBJECTION flow, intensity settings.
-3. **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
+3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
+   - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.
 5. **Polish** — Year in Review, stat callouts across the app, calendar invite, mobile pass, theater theme, replay + clip export.
 6. **Deploy** — image publishing, Cloudflare Tunnel + Access, backup job.

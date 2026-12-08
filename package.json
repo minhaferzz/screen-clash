@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:demo": "tsx --env-file=.env --conditions=react-server scripts/seed-demo.ts",
+    "dev:demo": "tsx --env-file=.env scripts/dev-demo.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
