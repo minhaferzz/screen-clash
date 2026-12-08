@@ -203,7 +203,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
               </section>
             </div>
 
-            <aside className="space-y-6">
+            <aside className="min-w-0 space-y-6">
               <section className="card p-4">
                 <h2 className="font-display text-2xl tracking-wide text-gold">Who was there</h2>
                 <ul className="mt-2 space-y-1.5 text-sm">
