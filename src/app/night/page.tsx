@@ -124,7 +124,7 @@ export default async function NightPage() {
         )}
 
         {canNominate && (
-          <section className="space-y-3">
+          <section id="nominate" className="scroll-mt-6 space-y-3">
             <SectionHeading
               title="Nominate a movie"
               aside={

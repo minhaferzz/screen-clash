@@ -16,6 +16,7 @@ import {
 } from "./actions";
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
+import { NextNightCard } from "./next-night-card";
 
 export default async function Home() {
   const user = await requireUser();
@@ -73,21 +74,16 @@ export default async function Home() {
     <>
       <Nav membership={membership} />
       <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
-        <section>
-          <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
-            Welcome, {user.name}
-          </h1>
-          <p className="mt-1 text-muted">
-            Nominate movies for the next movie night, then let the wheel decide.
-          </p>
-          <div className="mt-4 flex gap-3">
-            <Link href="/night" className="btn-primary">
-              This round →
-            </Link>
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
+              Welcome, {user.name}
+            </h1>
             <Link href="/movies" className="btn-ghost">
               Search movies
             </Link>
           </div>
+          <NextNightCard membership={membership} />
         </section>
 
         {recent.length > 0 && (
