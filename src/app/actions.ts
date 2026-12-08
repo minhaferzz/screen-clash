@@ -139,9 +139,9 @@ export async function setMemberRole(
   return {};
 }
 
-/** Admin: rename the group. Same 60-character limit as when it's created. */
+/** Anyone in the group can rename it (the chaos is the charm). Same 60-character limit as when it's created. */
 export async function updateGroupName(formData: FormData) {
-  const { group } = await requireAdmin();
+  const { group } = await requireMember();
   const name = String(formData.get("name") ?? "")
     .trim()
     .slice(0, 60);

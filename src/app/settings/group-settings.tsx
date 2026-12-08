@@ -4,37 +4,40 @@ import { SubmitButton } from "@/components/submit-button";
 import { DirtyForm } from "@/components/dirty-form";
 import { regenerateInvite, updateGroupName, updateNominationCap } from "../actions";
 
-/** Admin: the group's name, how many nominations each member gets, and the invite link. */
+/** The group's name. Anyone in the group can change it, admin or not. */
+export function GroupNameForm({ name }: { name: string }) {
+  return (
+    <DirtyForm action={updateGroupName} className="space-y-2">
+      <label htmlFor="group-name" className="block text-sm text-muted">
+        Name
+      </label>
+      <div className="flex gap-2">
+        {/* Keyed on the saved name so the form's reset after saving shows it. */}
+        <input
+          key={name}
+          id="group-name"
+          name="name"
+          required
+          maxLength={60}
+          defaultValue={name}
+          className="input min-w-0 flex-1"
+        />
+        <SubmitButton>Save</SubmitButton>
+      </div>
+    </DirtyForm>
+  );
+}
+
+/** Admin: how many nominations each member gets, and the invite link. */
 export function GroupSettings({
-  name,
   nominationCap,
   inviteUrl,
 }: {
-  name: string;
   nominationCap: number;
   inviteUrl: string | null;
 }) {
   return (
     <>
-      <DirtyForm action={updateGroupName} className="space-y-2">
-        <label htmlFor="group-name" className="block text-sm text-muted">
-          Name
-        </label>
-        <div className="flex gap-2">
-          {/* Keyed on the saved name so the form's reset after saving shows it. */}
-          <input
-            key={name}
-            id="group-name"
-            name="name"
-            required
-            maxLength={60}
-            defaultValue={name}
-            className="input min-w-0 flex-1"
-          />
-          <SubmitButton>Save</SubmitButton>
-        </div>
-      </DirtyForm>
-
       <DirtyForm action={updateNominationCap} className="space-y-2">
         <label htmlFor="cap" className="block text-sm text-muted">
           Nominations per member, per round

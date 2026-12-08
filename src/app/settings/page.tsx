@@ -4,7 +4,7 @@ import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
 import { DirtyForm } from "@/components/dirty-form";
 import { updateMyName } from "../actions";
-import { GroupSettings } from "./group-settings";
+import { GroupNameForm, GroupSettings } from "./group-settings";
 import { PickingSettings } from "./picking-settings";
 import { SettingsSection } from "./settings-section";
 import { AvatarPicker } from "./avatar-picker";
@@ -65,12 +65,12 @@ export default async function SettingsPage() {
 
         {admin ? (
           <>
-            <SettingsSection title="The group" about="Its name, the rules, and who can join.">
-              <GroupSettings
-                name={group.name}
-                nominationCap={group.nominationCap}
-                inviteUrl={inviteUrl}
-              />
+            <SettingsSection
+              title="The group"
+              about="Its name (anyone can change it), the rules, and who can join."
+            >
+              <GroupNameForm name={group.name} />
+              <GroupSettings nominationCap={group.nominationCap} inviteUrl={inviteUrl} />
             </SettingsSection>
             <SettingsSection
               title="Picking the movie"
@@ -89,7 +89,8 @@ export default async function SettingsPage() {
             </SettingsSection>
           </>
         ) : (
-          <SettingsSection title="The group">
+          <SettingsSection title="The group" about="Anyone can rename it. Admins set the rules.">
+            <GroupNameForm name={group.name} />
             <p className="text-sm text-muted">
               Each member can nominate {group.nominationCap} movie
               {group.nominationCap === 1 ? "" : "s"} per round. Admins set this.
