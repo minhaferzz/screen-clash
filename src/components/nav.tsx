@@ -1,29 +1,26 @@
 import Link from "next/link";
 import type { Membership } from "@/lib/group";
+import { NavLinks } from "./nav-links";
 
 export function Nav({ membership }: { membership: Membership }) {
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur">
-      <nav className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-3">
-        <Link href="/" className="font-display text-2xl tracking-wide text-gold">
+      {/* Mobile: brand + user on the first row, links on a scrollable second row.
+          sm and up: everything on one row. */}
+      <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:flex-nowrap sm:px-6 sm:py-3">
+        <Link
+          href="/"
+          className="order-1 min-w-0 truncate font-display text-xl tracking-wide text-gold sm:shrink-0 sm:text-2xl"
+        >
           🎬 {membership.group.name}
         </Link>
-        <Link href="/night" className="text-sm text-muted hover:text-foreground">
-          This round
-        </Link>
-        <Link href="/history" className="text-sm text-muted hover:text-foreground">
-          Watch log
-        </Link>
-        <Link href="/stats" className="text-sm text-muted hover:text-foreground">
-          Stats
-        </Link>
-        <Link href="/movies" className="text-sm text-muted hover:text-foreground">
-          Movies
-        </Link>
-        <span className="ml-auto text-sm text-muted">
-          {membership.user.name}
+        <div className="order-3 w-full sm:order-2 sm:w-auto sm:min-w-0">
+          <NavLinks />
+        </div>
+        <span className="order-2 ml-auto flex shrink-0 items-center gap-2 text-sm text-muted sm:order-3">
+          <span className="max-w-[9rem] truncate">{membership.user.name}</span>
           {membership.role === "admin" && (
-            <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-gold">admin</span>
+            <span className="rounded bg-surface-2 px-1.5 py-0.5 text-xs text-gold">admin</span>
           )}
         </span>
       </nav>
