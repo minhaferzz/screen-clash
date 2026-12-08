@@ -36,4 +36,32 @@ body {
   .card {
     @apply rounded-xl border border-border bg-surface;
   }
+  /* Use with .input on <select>: our own chevron, inset from the right edge */
+  .select {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239a94ab' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1.1rem;
+  }
+}
+
+/* Briefly spotlight a nomination you just added */
+@keyframes nominee-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  40% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.nominee-pop {
+  animation: nominee-pop 600ms ease-out;
+}
+@keyframes nominee-glow {
+  0%, 60% { box-shadow: 0 0 0 3px var(--color-gold), 0 0 24px rgba(245, 196, 81, 0.5); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.nominee-pop img {
+  animation: nominee-glow 5s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nominee-pop { animation: none; }
+  .nominee-pop img { animation-duration: 0s; }
 }

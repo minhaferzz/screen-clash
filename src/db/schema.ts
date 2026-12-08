@@ -29,6 +29,8 @@ export const groups = pgTable("groups", {
   id: id(),
   name: text().notNull(),
   inviteCode: text().notNull().unique(),
+  /** Max nominations per member per round */
+  nominationCap: integer().notNull().default(2),
   createdAt: createdAt(),
 });
 
@@ -96,6 +98,22 @@ export const movieCredits = pgTable(
     order: integer().notNull().default(0),
   },
   (t) => [unique().on(t.movieId, t.personId, t.role)],
+);
+
+/** The group's library: movies saved for some future movie night. */
+export const libraryItems = pgTable(
+  "library_items",
+  {
+    groupId: integer()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    addedBy: integer().references(() => users.id, { onDelete: "set null" }),
+    addedAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.movieId] })],
 );
 
 // ── Monthly cycles & the spinner ───────────────────────────────────────────
@@ -203,11 +221,7 @@ export const attendance = pgTable(
 
 // ── Year-end awards ────────────────────────────────────────────────────────
 
-export const awardStatus = pgEnum("award_status", [
-  "nominating",
-  "voting",
-  "revealed",
-]);
+export const awardStatus = pgEnum("award_status", ["nominating", "voting", "revealed"]);
 
 export const awardEvents = pgTable(
   "award_events",
@@ -223,11 +237,7 @@ export const awardEvents = pgTable(
   (t) => [unique().on(t.groupId, t.year)],
 );
 
-export const awardCategoryType = pgEnum("award_category_type", [
-  "movie",
-  "person",
-  "member",
-]);
+export const awardCategoryType = pgEnum("award_category_type", ["movie", "person", "member"]);
 
 export const awardCategories = pgTable("award_categories", {
   id: id(),

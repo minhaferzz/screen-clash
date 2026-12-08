@@ -8,6 +8,9 @@ export function Nav({ membership }: { membership: Membership }) {
         <Link href="/" className="font-display text-2xl tracking-wide text-gold">
           🎬 {membership.group.name}
         </Link>
+        <Link href="/night" className="text-sm text-muted hover:text-foreground">
+          This round
+        </Link>
         <Link href="/movies" className="text-sm text-muted hover:text-foreground">
           Movies
         </Link>

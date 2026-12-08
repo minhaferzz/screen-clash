@@ -116,7 +116,7 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
 ## Phases
 1. ✅ **Foundation** — scaffold, Dockerfile + docker-compose (dev = prod), Postgres + Drizzle schema, auth, group invite, TMDB search + caching.
 2. **Nominations & spinner**
-   - 2a: monthly cycle, nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
+   - ✅ 2a: monthly cycle, nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
    - 2b: the show — animations, sound, face-off, winner reveal, OBJECTION flow, intensity settings.
 3. **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.

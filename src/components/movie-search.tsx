@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { posterUrl } from "@/lib/tmdb-images";
-import { addMovie } from "./actions";
 
-type Result = {
+export type SearchResult = {
   tmdbId: number;
   title: string;
   year: number | null;
@@ -13,12 +12,32 @@ type Result = {
   rating: number;
 };
 
-export function MovieSearch() {
+type PickOutcome = { error?: string } | void;
+
+/**
+ * TMDB search-as-you-type. `onPick` may be a server action (bound with the tmdbId)
+ * or a plain client callback.
+ */
+export function MovieSearch({
+  onPick,
+  pickLabel = "Add",
+  pickingLabel = "Adding…",
+  disabled = false,
+  placeholder = "Search TMDB… e.g. Heat, Paddington 2",
+  autoFocus = false,
+}: {
+  onPick: (tmdbId: number, result: SearchResult) => Promise<PickOutcome> | PickOutcome;
+  pickLabel?: string;
+  pickingLabel?: string;
+  disabled?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Result[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
-  const [adding, setAdding] = useState<number | null>(null);
-  const [, startTransition] = useTransition();
+  const [picking, setPicking] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const q = query.trim();
@@ -46,18 +65,32 @@ export function MovieSearch() {
   // Short queries show nothing (derived here rather than cleared inside the effect).
   const shown = query.trim().length < 2 ? [] : results;
 
+  async function pick(r: SearchResult) {
+    setPicking(r.tmdbId);
+    setError(null);
+    try {
+      const out = await onPick(r.tmdbId, r);
+      if (out && out.error) setError(out.error);
+      else setQuery("");
+    } finally {
+      setPicking(null);
+    }
+  }
+
   return (
     <div>
       <input
-        autoFocus
+        autoFocus={autoFocus}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search TMDB… e.g. Heat, Paddington 2"
+        placeholder={placeholder}
+        disabled={disabled}
         className="input w-full text-lg"
       />
-      <p className="mt-2 h-5 text-sm text-muted">
+      <p className="mt-2 min-h-5 text-sm text-muted">
         {status === "loading" && "Searching…"}
         {status === "error" && "Search failed. Is TMDB_API_KEY set?"}
+        {error && <span className="text-marquee">{error}</span>}
       </p>
 
       <ul className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -75,14 +108,12 @@ export function MovieSearch() {
               </p>
               <p className="line-clamp-3 text-xs text-muted">{r.overview}</p>
               <button
+                type="button"
                 className="btn-primary mt-auto self-start px-3 py-1 text-sm"
-                disabled={adding !== null}
-                onClick={() => {
-                  setAdding(r.tmdbId);
-                  startTransition(() => addMovie(r.tmdbId));
-                }}
+                disabled={disabled || picking !== null}
+                onClick={() => pick(r)}
               >
-                {adding === r.tmdbId ? "Adding…" : "Add to library"}
+                {picking === r.tmdbId ? pickingLabel : pickLabel}
               </button>
             </div>
           </li>

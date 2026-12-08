@@ -2,6 +2,8 @@
 
 Monthly movie picker for a friend group. See [PLAN.md](PLAN.md) for the roadmap.
 
+**Phase 2a (done):** monthly rounds, nominations, a live-synced elimination wheel (undo, re-spin, reset), and a lock-in screen that can override the wheel.
+
 **Phase 1 (done):** Next.js + Postgres in Docker, Cloudflare Access sign-in, group + invite links, TMDB search with a local cache of movies, cast and directors.
 
 ## Local development
@@ -10,8 +12,10 @@ Monthly movie picker for a friend group. See [PLAN.md](PLAN.md) for the roadmap.
 cp .env.example .env        # set TMDB_API_KEY and a POSTGRES_PASSWORD (also in DATABASE_URL)
 docker compose up -d db     # Postgres on localhost:5432
 npm install
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:3000 (Next.js + Socket.IO via server.ts)
 ```
+
+`server.ts` isn't hot-reloaded: restart `npm run dev` after changing it or `src/server/`.
 
 With `AUTH_MODE=dev` you sign in at `/dev-login` with any email. Use a second email
 (e.g. in a private window) to test as another member. Migrations apply automatically on startup.

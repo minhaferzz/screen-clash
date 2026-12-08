@@ -3,60 +3,11 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { authMode, emailFromRequest } from "./identity";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 
-/**
- * Identity comes from one of two places:
- *  - AUTH_MODE=cloudflare (production): Cloudflare Access sits in front of the app and
- *    sends a signed JWT in the `Cf-Access-Jwt-Assertion` header. We verify it against the
- *    team's public keys and trust the email inside.
- *  - AUTH_MODE=dev (local only): pick any email on /dev-login; stored in a plain cookie.
- */
-export const DEV_COOKIE = "mn_dev_email";
-
-export type AuthMode = "cloudflare" | "dev";
-
-export function authMode(): AuthMode {
-  const mode = process.env.AUTH_MODE ?? "cloudflare";
-  if (mode === "dev") {
-    if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEV_AUTH !== "true") {
-      throw new Error(
-        "AUTH_MODE=dev is refused in production. Use cloudflare, or set ALLOW_DEV_AUTH=true for local testing only.",
-      );
-    }
-    return "dev";
-  }
-  if (mode !== "cloudflare") throw new Error(`Unknown AUTH_MODE: ${mode}`);
-  return "cloudflare";
-}
-
-let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
-
-async function emailFromCloudflare(): Promise<string | null> {
-  const team = process.env.CF_ACCESS_TEAM_DOMAIN; // e.g. myteam.cloudflareaccess.com
-  const aud = process.env.CF_ACCESS_AUD;
-  if (!team || !aud) throw new Error("CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD must be set");
-
-  const h = await headers();
-  const token =
-    h.get("cf-access-jwt-assertion") ?? (await cookies()).get("CF_Authorization")?.value;
-  if (!token) return null;
-
-  const issuer = `https://${team.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
-  jwks ??= createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
-  try {
-    const { payload } = await jwtVerify(token, jwks, { issuer, audience: aud });
-    return typeof payload.email === "string" ? payload.email : null;
-  } catch {
-    return null;
-  }
-}
-
-async function emailFromDevCookie(): Promise<string | null> {
-  return (await cookies()).get(DEV_COOKIE)?.value ?? null;
-}
+export { authMode, DEV_COOKIE } from "./identity";
 
 export type CurrentUser = {
   id: number;
@@ -69,9 +20,11 @@ export type CurrentUser = {
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // Per-request by nature: opt out of build-time prerendering before touching config.
   await connection();
-  const raw =
-    authMode() === "cloudflare" ? await emailFromCloudflare() : await emailFromDevCookie();
-  const email = raw?.trim().toLowerCase();
+  const [h, c] = await Promise.all([headers(), cookies()]);
+  const email = await emailFromRequest({
+    header: (n) => h.get(n),
+    cookie: (n) => c.get(n)?.value,
+  });
   if (!email) return null;
 
   const existing = await db.query.users.findFirst({ where: eq(schema.users.email, email) });

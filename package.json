@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "tsx server.ts",
+    "build": "next build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=dist/server.mjs",
+    "start": "NODE_ENV=production node dist/server.mjs",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
@@ -19,6 +19,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -27,6 +29,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",

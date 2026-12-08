@@ -6,11 +6,14 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/group";
+import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 
 /** First person to arrive creates the group and becomes its admin. */
 export async function createGroup(formData: FormData) {
   const user = await requireUser();
-  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
   if (!name) return;
 
   await db.transaction(async (tx) => {
@@ -50,8 +53,19 @@ export async function regenerateInvite() {
 
 export async function updateMyName(formData: FormData) {
   const { user } = await requireMember();
-  const name = String(formData.get("name") ?? "").trim().slice(0, 40);
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .slice(0, 40);
   if (!name) return;
   await db.update(schema.users).set({ name }).where(eq(schema.users.id, user.id));
+  revalidatePath("/", "layout");
+}
+
+/** Admin: how many movies each member may nominate per round. */
+export async function updateNominationCap(formData: FormData) {
+  const { group } = await requireAdmin();
+  const cap = Number(formData.get("cap"));
+  if (!Number.isInteger(cap) || cap < NOMINATION_CAP_MIN || cap > NOMINATION_CAP_MAX) return;
+  await db.update(schema.groups).set({ nominationCap: cap }).where(eq(schema.groups.id, group.id));
   revalidatePath("/", "layout");
 }

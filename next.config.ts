@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker image (see Dockerfile).
-  output: "standalone",
+  // No `output: "standalone"`: the app runs under a custom server (server.ts) for
+  // Socket.IO, and standalone output can't be combined with a custom server.
   // Postgres driver stays a plain Node dependency rather than being bundled.
   serverExternalPackages: ["postgres"],
   images: {

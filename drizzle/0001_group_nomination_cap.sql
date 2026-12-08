@@ -1,0 +1,1 @@
+ALTER TABLE "groups" ADD COLUMN "nomination_cap" integer DEFAULT 2 NOT NULL;

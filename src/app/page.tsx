@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/auth";
 import { getGroup, getMembership } from "@/lib/group";
 import { Nav } from "@/components/nav";
 import { CopyButton } from "@/components/copy-button";
-import { createGroup, regenerateInvite, updateMyName } from "./actions";
+import { createGroup, regenerateInvite, updateMyName, updateNominationCap } from "./actions";
+import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
 
 export default async function Home() {
@@ -20,8 +21,8 @@ export default async function Home() {
         <h1 className="font-display text-6xl tracking-wide text-gold">Movie Night</h1>
         {group ? (
           <p className="mt-6 text-muted">
-            Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in
-            the group for the invite link.
+            Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in the
+            group for the invite link.
           </p>
         ) : (
           <form action={createGroup} className="mt-10 space-y-3 text-left">
@@ -47,7 +48,17 @@ export default async function Home() {
       .innerJoin(schema.users, eq(schema.users.id, schema.groupMembers.userId))
       .where(eq(schema.groupMembers.groupId, group.id))
       .orderBy(asc(schema.groupMembers.joinedAt)),
-    db.query.movies.findMany({ orderBy: desc(schema.movies.cachedAt), limit: 6 }),
+    db
+      .select({
+        id: schema.movies.id,
+        title: schema.movies.title,
+        posterPath: schema.movies.posterPath,
+      })
+      .from(schema.libraryItems)
+      .innerJoin(schema.movies, eq(schema.movies.id, schema.libraryItems.movieId))
+      .where(eq(schema.libraryItems.groupId, group.id))
+      .orderBy(desc(schema.libraryItems.addedAt))
+      .limit(6),
     role === "admin" ? buildInviteUrl(group.inviteCode) : null,
   ]);
 
@@ -58,16 +69,23 @@ export default async function Home() {
         <section>
           <h1 className="font-display text-5xl tracking-wide">Welcome, {user.name}</h1>
           <p className="mt-1 text-muted">
-            Nominations and the spinner arrive in Phase 2. For now: build up the movie library.
+            Nominate movies for the next movie night, then let the wheel decide.
           </p>
-          <Link href="/movies" className="btn-primary mt-4">
-            Search movies
-          </Link>
+          <div className="mt-4 flex gap-3">
+            <Link href="/night" className="btn-primary">
+              This round →
+            </Link>
+            <Link href="/movies" className="btn-ghost">
+              Search movies
+            </Link>
+          </div>
         </section>
 
         {recent.length > 0 && (
           <section>
-            <h2 className="font-display text-2xl tracking-wide text-gold">Recently added</h2>
+            <h2 className="font-display text-2xl tracking-wide text-gold">
+              Recently added to the library
+            </h2>
             <div className="mt-3 grid grid-cols-3 gap-4 sm:grid-cols-6">
               {recent.map((m) => (
                 <Link key={m.id} href={`/movies/${m.id}`} className="group">
@@ -106,6 +124,40 @@ export default async function Home() {
                 <button className="btn-ghost">Save</button>
               </div>
             </form>
+
+            {role === "admin" ? (
+              <form action={updateNominationCap} className="space-y-2">
+                <label htmlFor="cap" className="block text-sm text-muted">
+                  Nominations per member, per round
+                </label>
+                <div className="flex gap-2">
+                  <select
+                    id="cap"
+                    name="cap"
+                    defaultValue={group.nominationCap}
+                    className="input select flex-1"
+                  >
+                    {Array.from(
+                      { length: NOMINATION_CAP_MAX - NOMINATION_CAP_MIN + 1 },
+                      (_, i) => NOMINATION_CAP_MIN + i,
+                    ).map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="btn-ghost">Save</button>
+                </div>
+                <p className="text-xs text-muted">
+                  Lowering it keeps nominations already made; people just can&apos;t add more.
+                </p>
+              </form>
+            ) : (
+              <p className="text-sm text-muted">
+                Each member can nominate {group.nominationCap} movie
+                {group.nominationCap === 1 ? "" : "s"} per round.
+              </p>
+            )}
 
             {inviteUrl && (
               <div className="space-y-2">

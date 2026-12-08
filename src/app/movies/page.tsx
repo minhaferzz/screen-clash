@@ -1,17 +1,25 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireMember } from "@/lib/group";
 import { posterUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
-import { MovieSearch } from "./movie-search";
+import { MovieSearch } from "@/components/movie-search";
+import { addMovie } from "./actions";
 
 export default async function MoviesPage() {
   const membership = await requireMember();
-  const library = await db.query.movies.findMany({
-    columns: { id: true, title: true, year: true, posterPath: true },
-    orderBy: desc(schema.movies.cachedAt),
-  });
+  const library = await db
+    .select({
+      id: schema.movies.id,
+      title: schema.movies.title,
+      year: schema.movies.year,
+      posterPath: schema.movies.posterPath,
+    })
+    .from(schema.libraryItems)
+    .innerJoin(schema.movies, eq(schema.movies.id, schema.libraryItems.movieId))
+    .where(eq(schema.libraryItems.groupId, membership.group.id))
+    .orderBy(desc(schema.libraryItems.addedAt));
 
   return (
     <>
@@ -20,7 +28,7 @@ export default async function MoviesPage() {
         <section>
           <h1 className="font-display text-5xl tracking-wide">Find a movie</h1>
           <div className="mt-4">
-            <MovieSearch />
+            <MovieSearch onPick={addMovie} pickLabel="Add to library" autoFocus />
           </div>
         </section>
 

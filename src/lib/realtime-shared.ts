@@ -1,0 +1,22 @@
+/** Shared between server and browser: event names and payload types. */
+
+export const GROUP_ROOM = "group";
+export const IO_GLOBAL = "__movienightIO";
+export const CYCLE_EVENT = "cycle";
+
+export type CycleEvent =
+  | {
+      type: "spin";
+      cycleId: number;
+      spinId: number;
+      round: number;
+      eliminatedMovieId: number;
+      /** Movie ids still on the wheel before this spin, in wheel order */
+      wheel: number[];
+      variant: string;
+      by: string;
+    }
+  | { type: "undo"; cycleId: number; by: string }
+  | { type: "reset"; cycleId: number; by: string }
+  | { type: "nominations"; cycleId: number }
+  | { type: "status"; cycleId: number; by: string };

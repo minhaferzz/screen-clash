@@ -5,6 +5,9 @@ import { requireMember } from "@/lib/group";
 import { backdropUrl, posterUrl, profileUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { refreshMovie } from "../actions";
+import { getRadarrStatus } from "@/lib/radarr";
+import { RadarrButton } from "@/components/radarr-button";
+import { GroupBar } from "./group-bar";
 
 export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
   const membership = await requireMember();
@@ -30,6 +33,8 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
     .where(eq(schema.movieCredits.movieId, id))
     .orderBy(asc(schema.movieCredits.order));
 
+  const radarrStatus = await getRadarrStatus(movie.tmdbId);
+
   const cast = credits.filter((c) => c.role === "cast");
   const directors = credits.filter((c) => c.role === "director");
   const backdrop = backdropUrl(movie.backdropPath);
@@ -45,6 +50,9 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
           />
         )}
         <main className="mx-auto w-full max-w-5xl px-6 py-10">
+          <div className="mb-8">
+            <GroupBar membership={membership} movieId={movie.id} tmdbId={movie.tmdbId} />
+          </div>
           <div className="flex flex-col gap-8 sm:flex-row">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -67,12 +75,10 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                   .join(" · ")}
               </p>
               {directors.length > 0 && (
-                <p className="text-sm">
-                  Directed by {directors.map((d) => d.name).join(", ")}
-                </p>
+                <p className="text-sm">Directed by {directors.map((d) => d.name).join(", ")}</p>
               )}
               <p className="max-w-prose leading-relaxed">{movie.overview}</p>
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-wrap items-start gap-3 pt-2">
                 {movie.trailerKey && (
                   <a
                     href={`https://www.youtube.com/watch?v=${movie.trailerKey}`}
@@ -86,6 +92,12 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                 <form action={refreshMovie.bind(null, movie.tmdbId, movie.id)}>
                   <button className="btn-ghost">Refresh from TMDB</button>
                 </form>
+                <RadarrButton
+                  status={radarrStatus}
+                  tmdbId={movie.tmdbId}
+                  localId={movie.id}
+                  canRequest={membership.role === "admin"}
+                />
               </div>
             </div>
           </div>

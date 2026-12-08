@@ -6,7 +6,9 @@ import { authMode, DEV_COOKIE } from "@/lib/auth";
 async function devLogin(formData: FormData) {
   "use server";
   if (authMode() !== "dev") throw new Error("Dev login is disabled");
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
   if (!/^[^@\s]+@[^@\s]+$/.test(email)) redirect("/dev-login");
   (await cookies()).set(DEV_COOKIE, email, { httpOnly: true, sameSite: "lax", path: "/" });
   const next = String(formData.get("next") || "/");
