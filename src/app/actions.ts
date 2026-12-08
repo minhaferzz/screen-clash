@@ -127,7 +127,7 @@ export async function updatePickingSettings(formData: FormData) {
   await db
     .update(schema.groups)
     .set({
-      defaultFamily: isFamily(family) ? family : null,
+      defaultFamily: isFamily(family) ? family : "chance",
       surpriseExcluded: SELECTOR_LIST.filter((s) => !allowed.includes(s.id)).map((s) => s.id),
     })
     .where(eq(schema.groups.id, group.id));

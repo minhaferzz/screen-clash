@@ -56,7 +56,7 @@ export default async function SettingsPage() {
             </SettingsSection>
             <SettingsSection
               title="Picking the movie"
-              about="What “How are we picking tonight?” shows first, and what Surprise me can draw."
+              about="Which kind of game “How are we picking tonight?” opens on, and what Surprise me can draw."
             >
               <PickingSettings
                 defaultFamily={group.defaultFamily}

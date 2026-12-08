@@ -1,21 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import {
-  FAMILIES,
-  SELECTOR_LIST,
-  fitFor,
-  gameNames,
-  surprisePool,
-  type Family,
-} from "@/lib/selectors";
+import { FAMILIES, SELECTOR_LIST, fitFor, surprisePool, type Family } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { StartChoosingButton } from "../start-choosing-button";
 import { SurpriseMe } from "./surprise-me";
 
 /**
- * "How are we picking tonight?": first the mood (leave it to chance, or decide together),
- * then a game from that family. The group's admin can set which mood it opens on.
+ * "How are we picking tonight?": a switch between the two kinds of game (leave it to
+ * chance, or decide together) and that kind's games below it. The group's admin sets
+ * which kind it opens on.
  */
 export function GamePicker({
   cycleId,
@@ -28,35 +22,8 @@ export function GamePicker({
   defaultFamily: Family | null;
   surpriseExcluded: string[];
 }) {
-  const [family, setFamily] = useState<Family | null>(defaultFamily);
-
-  if (!family) {
-    return (
-      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {(Object.keys(FAMILIES) as Family[]).map((f) => (
-          <li key={f}>
-            <button
-              type="button"
-              onClick={() => setFamily(f)}
-              className="card flex h-full w-full flex-col items-start gap-2 p-5 text-left transition hover:border-gold/60 hover:bg-surface-2/60"
-            >
-              <span aria-hidden className="text-4xl">
-                {FAMILIES[f].icon}
-              </span>
-              <span className="font-display text-3xl leading-none tracking-wide">
-                {FAMILIES[f].name}
-              </span>
-              <span className="text-sm text-muted">{FAMILIES[f].blurb}</span>
-              {/* What's behind this door, before you open it */}
-              <span className="mt-auto pt-2 text-xs text-muted/80">
-                {gameNames(SELECTOR_LIST.filter((g) => g.family === f))}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+  // Opens on the group's chosen kind (Settings → Opens on), chance if it hasn't picked.
+  const [family, setFamily] = useState<Family>(defaultFamily ?? "chance");
 
   const games = SELECTOR_LIST.filter((s) => s.family === family);
   const pool = surprisePool(family, surpriseExcluded);
@@ -85,6 +52,7 @@ export function GamePicker({
           </button>
         ))}
       </div>
+      <p className="text-sm text-muted">{FAMILIES[family].blurb}</p>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {games.map((g) => {
           const fit = fitFor(g, nominees);

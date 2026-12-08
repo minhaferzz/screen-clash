@@ -23,16 +23,15 @@ export function PickingSettings({
     <DirtyForm action={updatePickingSettings} className="space-y-4">
       <div className="space-y-2">
         <label htmlFor="family" className="block text-sm text-muted">
-          Start on
+          Opens on
         </label>
         <select
-          key={defaultFamily ?? ""}
+          key={defaultFamily ?? "chance"}
           id="family"
           name="family"
-          defaultValue={defaultFamily ?? ""}
+          defaultValue={defaultFamily ?? "chance"}
           className="input select w-full"
         >
-          <option value="">Ask each time</option>
           {families.map((f) => (
             <option key={f} value={f}>
               {FAMILIES[f].icon} {FAMILIES[f].name}
