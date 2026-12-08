@@ -9,21 +9,28 @@ set -euo pipefail
 
 dump="${1:-}"
 PROJECT="${COMPOSE_PROJECT:-screen-clash}"
+# Installed from the Unraid templates instead of Compose: the containers' names.
+DB_CONTAINER="${DB_CONTAINER:-screen-clash-db}"
+APP_CONTAINER="${APP_CONTAINER:-screen-clash}"
 
 if [ -z "$dump" ] || [ ! -f "$dump" ]; then
   echo "usage: $0 <backup.dump>" >&2
   exit 1
 fi
 
+# By Compose labels first, then by container name (the Unraid templates).
 find_container() {
-  docker ps -aq \
+  local id
+  id=$(docker ps -aq \
     --filter "label=com.docker.compose.project=${PROJECT}" \
-    --filter "label=com.docker.compose.service=$1"
+    --filter "label=com.docker.compose.service=$1")
+  [ -n "$id" ] || id=$(docker ps -aq --filter "name=^/$2\$")
+  echo "$id"
 }
-db=$(find_container db)
-app=$(find_container app)
+db=$(find_container db "$DB_CONTAINER")
+app=$(find_container app "$APP_CONTAINER")
 if [ -z "$db" ]; then
-  echo "error: no db container for compose project '${PROJECT}'" >&2
+  echo "error: no db container (compose project '${PROJECT}' or container '${DB_CONTAINER}')" >&2
   exit 1
 fi
 

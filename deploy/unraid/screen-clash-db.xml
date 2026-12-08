@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>screen-clash-db</Name>
+  <Repository>postgres:16-alpine</Repository>
+  <Registry>https://hub.docker.com/_/postgres</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/minhaferzz/screen-clash/issues</Support>
+  <Project>https://github.com/minhaferzz/screen-clash</Project>
+  <Overview>The database for Screen Clash, a self-hosted movie-night picker. Install this first, then the screen-clash template.&#xD;
+&#xD;
+PostgreSQL 16 with the user and database Screen Clash expects (both "movienight"). Pick a long random password (openssl rand -base64 24) and use the same one in the app's Database URL. Backups: deploy/backup.sh in the project repo, as a daily User Script.</Overview>
+  <Category>Tools: Other:</Category>
+  <WebUI/>
+  <TemplateURL>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/deploy/unraid/screen-clash-db.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/public/icon-512.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Database files" Target="/var/lib/postgresql/data" Default="/mnt/user/appdata/screen-clash/postgres" Mode="rw" Description="Where the database lives on the array. Back it up with deploy/backup.sh rather than copying these files while it runs." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/screen-clash/postgres</Config>
+  <Config Name="Database port" Target="5432" Default="5432" Mode="tcp" Description="The app connects here (your Unraid IP and this port). Change the host side if something else already uses 5432. Don't forward it to the internet." Type="Port" Display="always" Required="true" Mask="false">5432</Config>
+  <Config Name="Database password" Target="POSTGRES_PASSWORD" Default="" Description="Long and random, e.g. from: openssl rand -base64 24. Only takes effect the first time the database is created." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Database user" Target="POSTGRES_USER" Default="movienight" Description="Leave as movienight: the backup scripts expect it." Type="Variable" Display="advanced" Required="true" Mask="false">movienight</Config>
+  <Config Name="Database name" Target="POSTGRES_DB" Default="movienight" Description="Leave as movienight: the backup scripts expect it." Type="Variable" Display="advanced" Required="true" Mask="false">movienight</Config>
+</Container>

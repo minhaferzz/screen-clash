@@ -1,6 +1,6 @@
 # Deploying Screen Clash
 
-Unraid + Docker Compose, published to friends through a Cloudflare Tunnel with Cloudflare Access in front.
+Unraid (with the Docker templates or Docker Compose), published to friends through a Cloudflare Tunnel with Cloudflare Access in front.
 Nothing here runs until you do these steps.
 
 ```
@@ -23,6 +23,7 @@ Friend ─▶ Cloudflare Access (email check) ─▶ Tunnel ─▶ cloudflared �
 | `deploy/.env.example` | Every production setting, with notes. |
 | `deploy/backup.sh` | Nightly `pg_dump`, verified, with pruning. For Unraid User Scripts. |
 | `deploy/restore.sh` | Restores one of those dumps (asks first). |
+| `deploy/unraid/screen-clash.xml`, `screen-clash-db.xml` | Unraid Docker templates: the app, and its Postgres. The other way to install on Unraid. |
 
 The root `docker-compose.yml` stays as the local/dev stack that builds from source.
 
@@ -50,6 +51,27 @@ Add a **public hostname**, e.g. `movies.example.com`, with service:
 Inviting someone = add their email to the Access policy, then send them the app's invite link.
 
 ## 3. Unraid (one time)
+
+Two ways in. **Templates** are the usual Unraid way: two containers you set up in the Docker tab's forms. **Compose** keeps everything in one file and adds the optional bundled `cloudflared`. Pick one.
+
+### 3a. With the Docker templates
+
+1. Get the templates onto Unraid. From the terminal:
+   ```bash
+   cd /boot/config/plugins/dockerMan/templates-user
+   wget -O my-screen-clash-db.xml https://raw.githubusercontent.com/minhaferzz/screen-clash/main/deploy/unraid/screen-clash-db.xml
+   wget -O my-screen-clash.xml https://raw.githubusercontent.com/minhaferzz/screen-clash/main/deploy/unraid/screen-clash.xml
+   ```
+2. **Docker → Add Container → Template: screen-clash-db.** Set a long random password (`openssl rand -base64 24`). Apply.
+3. **Docker → Add Container → Template: screen-clash.** Fill in:
+   - **Database URL:** `postgres://movienight:<password>@<unraid-ip>:5432/movienight`. URL-encode `/ @ : +` in the password, or pick one without them.
+   - **TMDB API key**, **Public URL**, and the two **Cloudflare** values from step 2.
+   - Radarr is under *Show more settings*, optional.
+4. Apply. The container shows *healthy* once it's up; migrations run by themselves. Point the tunnel at `http://<unraid-ip>:3000` and open your public URL (the Unraid IP alone gives an error, because sign-in happens at Cloudflare). The first person in creates the group and becomes admin, so open it yourself first.
+
+Backups and restores work the same (section 4): the scripts find the `screen-clash-db` and `screen-clash` containers by name. Updating: Docker tab → *Check for Updates*, or Watchtower.
+
+### 3b. With Docker Compose
 
 1. Install the **Compose Manager** plugin (Apps tab) and the **User Scripts** plugin.
 2. Make the folder and copy the two files in:

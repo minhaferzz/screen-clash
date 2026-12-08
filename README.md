@@ -142,7 +142,7 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 │   └── instrumentation.ts  # Runs Drizzle migrations automatically on startup
 ├── drizzle/                # Generated SQL migrations
 ├── scripts/                # Demo & history seed scripts
-├── deploy/                 # Production Compose file, .env.example, backup & restore scripts
+├── deploy/                 # Production Compose file, Unraid templates, .env.example, backup & restore scripts
 └── docs/                   # Deployment guide, brand assets, and screenshots
 ```
 
@@ -167,9 +167,9 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 
 ## Deployment
 
-Screen Clash is designed to run via Docker Compose (e.g., on Unraid or any Docker host) behind a **Cloudflare Tunnel** and **Cloudflare Access** email allow-list.
+Screen Clash is designed to run on Unraid (Docker templates) or any Docker host (Docker Compose) behind a **Cloudflare Tunnel** and **Cloudflare Access** email allow-list.
 
-- **Recommended (prebuilt GHCR image + backup/restore scripts):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, `deploy/docker-compose.yml`, and automated nightly backups (`deploy/backup.sh` / `deploy/restore.sh`).
+- **Recommended (prebuilt GHCR image + backup/restore scripts):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, the Unraid templates in `deploy/unraid/` or `deploy/docker-compose.yml`, and automated nightly backups (`deploy/backup.sh` / `deploy/restore.sh`).
 - **Build from source:** You can also deploy directly from a cloned repo using the root `docker-compose.yml`:
   ```bash
   cp .env.example .env   # set AUTH_MODE=cloudflare, CF_ACCESS_*, TMDB_API_KEY, POSTGRES_PASSWORD, APP_URL

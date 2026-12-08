@@ -12,12 +12,15 @@ set -euo pipefail
 BACKUP_DIR="${BACKUP_DIR:-/mnt/user/backups/screen-clash}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 PROJECT="${COMPOSE_PROJECT:-screen-clash}"
+# Installed from the Unraid templates instead of Compose: the database container's name.
+DB_CONTAINER="${DB_CONTAINER:-screen-clash-db}"
 
 db=$(docker ps -q \
   --filter "label=com.docker.compose.project=${PROJECT}" \
   --filter "label=com.docker.compose.service=db")
+[ -n "$db" ] || db=$(docker ps -q --filter "name=^/${DB_CONTAINER}\$")
 if [ -z "$db" ]; then
-  echo "error: no running db container for compose project '${PROJECT}'" >&2
+  echo "error: no running db container (compose project '${PROJECT}' or container '${DB_CONTAINER}')" >&2
   exit 1
 fi
 
