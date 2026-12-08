@@ -7,7 +7,7 @@ const bebas = Bebas_Neue({ variable: "--font-bebas", subsets: ["latin"], weight:
 
 export const metadata: Metadata = {
   title: "Movie Night",
-  description: "Pick, watch, rate, and award our monthly movies.",
+  description: "Pick, watch, rate, and award our movie nights.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

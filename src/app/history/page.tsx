@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireMember } from "@/lib/group";
 import { getNights } from "@/lib/history";
-import { monthLabel } from "@/lib/cycles";
+import { nightShort } from "@/lib/night-dates";
 import { posterUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { RatingBadge } from "@/components/rating-badge";
@@ -15,7 +15,7 @@ export default async function HistoryPage() {
   // Group the watch log by year.
   const years = new Map<string, typeof watched>();
   for (const n of watched) {
-    const y = n.month.slice(0, 4);
+    const y = n.watchDate?.slice(0, 4) ?? "Undated";
     years.set(y, [...(years.get(y) ?? []), n]);
   }
 
@@ -43,9 +43,7 @@ export default async function HistoryPage() {
               className="aspect-[2/3] w-20 rounded-lg object-cover"
             />
             <div>
-              <p className="text-sm uppercase tracking-widest text-gold">
-                Up next · {monthLabel(n.month)}
-              </p>
+              <p className="text-sm uppercase tracking-widest text-gold">Up next</p>
               <p className="font-display text-4xl tracking-wide">{n.movie.title}</p>
               <p className="text-sm text-muted">
                 {n.watchDate ? formatDate(n.watchDate) : "Date to be decided"}
@@ -82,7 +80,7 @@ export default async function HistoryPage() {
                         </div>
                       </div>
                       <p className="mt-2 text-xs uppercase tracking-widest text-muted">
-                        {monthLabel(n.month)}
+                        {nightShort(n.watchDate)}
                       </p>
                       <p className="truncate font-semibold">{n.movie.title}</p>
                       <p className="text-xs text-muted">

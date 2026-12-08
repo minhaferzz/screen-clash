@@ -98,7 +98,7 @@ export function ReviewForm({
             name="favQuote"
             defaultValue={initial.favQuote}
             maxLength={300}
-            placeholder="The line we'll be quoting all month"
+            placeholder="The line we'll be quoting for weeks"
             className="input w-full"
           />
         </label>

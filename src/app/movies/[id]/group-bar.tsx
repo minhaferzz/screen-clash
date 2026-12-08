@@ -2,7 +2,8 @@ import Link from "next/link";
 import { and, count, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/lib/group";
-import { getActiveCycle, monthLabel } from "@/lib/cycles";
+import { getActiveCycle } from "@/lib/cycles";
+import { nightRef, nightShort } from "@/lib/night-dates";
 import { nightsForMovie } from "@/lib/history";
 import { ActionButton } from "@/components/action-button";
 import { nominate, withdrawNomination } from "@/app/night/actions";
@@ -20,7 +21,7 @@ export async function GroupBar({
 }) {
   const { user, group, role } = membership;
   const cycle = await getActiveCycle(group.id);
-  const month = monthLabel(cycle.month);
+  const next = nightRef(cycle.watchDate);
 
   const [nomination, [{ mine }], library, nights] = await Promise.all([
     db
@@ -59,14 +60,14 @@ export async function GroupBar({
   if (isPick) {
     status.push(
       <Link key="pick" href="/night" className="font-semibold text-gold hover:underline">
-        🎟 Our pick for {month}
+        🎟 Our pick for {next}
       </Link>,
     );
   }
   for (const n of watchedNights) {
     status.push(
       <Link key={n.cycleId} href={`/history/${n.cycleId}`} className="text-gold hover:underline">
-        ✓ Watched {monthLabel(n.month)} · reviews →
+        ✓ Watched {nightShort(n.watchDate)} · reviews →
       </Link>,
     );
   }
@@ -75,7 +76,7 @@ export async function GroupBar({
       <span key="nom">
         {nomination.eliminatedRound !== null
           ? `Knocked out in round ${nomination.eliminatedRound}`
-          : `Up for ${month}`}
+          : `Up for ${next}`}
         <span className="text-muted"> · nominated by {nomination.by}</span>
       </span>,
     );
@@ -84,9 +85,9 @@ export async function GroupBar({
     status.push(
       <span key="none" className="text-muted">
         {open && !canNominate
-          ? `You've used all ${group.nominationCap} of your nominations for ${month}`
+          ? `You've used all ${group.nominationCap} of your nominations for ${next}`
           : !open && cycle.status !== "watched"
-            ? `Nominations for ${month} are closed`
+            ? `Nominations for ${next} are closed`
             : "Not on our radar yet"}
       </span>,
     );
@@ -130,7 +131,7 @@ export async function GroupBar({
             action={nominate.bind(null, cycle.id, tmdbId)}
             className={`btn-primary ${small}`}
           >
-            🎡 Nominate for {month}
+            🎡 Nominate{cycle.watchDate ? ` for ${next}` : ""}
           </ActionButton>
         )}
         {open && nomination && (nomination.userId === user.id || role === "admin") && (

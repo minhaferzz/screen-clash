@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireMember } from "@/lib/group";
-import { getActiveCycle, getNominees, getSpinLog, monthLabel } from "@/lib/cycles";
+import { getActiveCycle, getNominees, getSpinLog } from "@/lib/cycles";
+import { nightTitle } from "@/lib/night-dates";
 import { Nav } from "@/components/nav";
 import { Spinner } from "./spinner";
 
@@ -18,7 +19,7 @@ export default async function SpinPage() {
       <main className="mx-auto w-full max-w-5xl px-6 py-8">
         <div className="flex items-baseline justify-between">
           <h1 className="font-display text-5xl tracking-wide">
-            The Showdown <span className="text-muted">· {monthLabel(cycle.month)}</span>
+            The Showdown <span className="text-muted">· {nightTitle(cycle.watchDate)}</span>
           </h1>
           <Link href="/night" className="text-sm text-muted hover:text-foreground">
             ← Back to the round

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireMember } from "@/lib/group";
-import { getActiveCycle, getNominees, monthLabel } from "@/lib/cycles";
+import { getActiveCycle, getNominees } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { MovieSearch } from "@/components/movie-search";
+import { NightDate } from "./night-date";
 import { ActionButton } from "@/components/action-button";
 import { markWatched, nominate, unlock, withdrawNomination } from "./actions";
 
@@ -39,7 +40,7 @@ export default async function NightPage() {
             <p className="flex items-center gap-2 text-sm uppercase tracking-widest text-muted">
               <LiveRefresh cycleId={cycle.id} /> {STATUS_LABEL[cycle.status]}
             </p>
-            <h1 className="font-display text-6xl tracking-wide">{monthLabel(cycle.month)}</h1>
+            <NightDate cycleId={cycle.id} date={cycle.watchDate} />
           </div>
           {cycle.status !== "scheduled" && (
             <div className="flex gap-3">
@@ -69,15 +70,6 @@ export default async function NightPage() {
                 </Link>{" "}
                 <span className="text-muted">{winner.year}</span>
               </h2>
-              {cycle.watchDate && (
-                <p>
-                  {new Date(`${cycle.watchDate}T12:00:00`).toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </p>
-              )}
               {cycle.overrideReason && (
                 <p className="text-sm text-muted">
                   Overrode the wheel: &ldquo;{cycle.overrideReason}&rdquo;
@@ -91,7 +83,7 @@ export default async function NightPage() {
                   <ActionButton
                     action={markWatched.bind(null, cycle.id)}
                     className="btn-primary"
-                    confirm="Mark as watched and start next month's round?"
+                    confirm="Mark as watched and open the next round?"
                   >
                     ✓ We watched it
                   </ActionButton>

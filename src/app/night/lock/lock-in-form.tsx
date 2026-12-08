@@ -20,17 +20,19 @@ export function LockInForm({
   cycleId,
   suggestedMovieId,
   nominees,
+  initialDate,
 }: {
   cycleId: number;
   suggestedMovieId: number | null;
   nominees: Option[];
+  initialDate: string | null;
 }) {
   const router = useRouter();
   const [pick, setPick] = useState<Pick>(
     suggestedMovieId ? { kind: "nominee", movieId: suggestedMovieId } : null,
   );
   const [reason, setReason] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initialDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 

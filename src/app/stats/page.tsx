@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireMember } from "@/lib/group";
 import { getStats, type MemberStat, type Night } from "@/lib/stats";
 import { posterUrl } from "@/lib/tmdb-images";
+import { nightShort, nightTick } from "@/lib/night-dates";
 import { Nav } from "@/components/nav";
 import { BarList } from "./bar-list";
 import { RatingTimeline } from "./rating-timeline";
@@ -28,8 +29,6 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
     s.members.filter((m) => m.pickAvg !== null),
     (m) => -m.pickAvg!,
   );
-  const shortMonth = (m: string) =>
-    new Date(`${m}T12:00:00`).toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 
   return (
     <>
@@ -93,7 +92,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
                 <>
                   <RatingTimeline
                     points={rated.map((n) => ({
-                      label: shortMonth(n.month),
+                      label: nightTick(n.date),
                       title: n.movie.title,
                       value: n.avg!,
                       count: n.ratings.length,
@@ -104,7 +103,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
                     <table className="mt-2 w-full text-left">
                       <thead className="text-muted">
                         <tr>
-                          <th className="py-1 font-normal">Month</th>
+                          <th className="py-1 font-normal">Date</th>
                           <th className="font-normal">Movie</th>
                           <th className="text-right font-normal">Average</th>
                           <th className="text-right font-normal">Ratings</th>
@@ -113,7 +112,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
                       <tbody className="tabular-nums">
                         {rated.map((n) => (
                           <tr key={n.cycleId} className="border-t border-border">
-                            <td className="py-1">{shortMonth(n.month)}</td>
+                            <td className="py-1">{nightShort(n.date)}</td>
                             <td>
                               <Link href={`/history/${n.cycleId}`} className="hover:underline">
                                 {n.movie.title}

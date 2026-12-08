@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "./group";
+import { newestNightFirst } from "./cycles";
 
 const { cycles, movies, nominations, reviews, attendance, users } = schema;
 
@@ -10,8 +11,8 @@ const HAS_NIGHT = or(eq(cycles.status, "scheduled"), eq(cycles.status, "watched"
 
 export type NightSummary = {
   cycleId: number;
-  month: string;
   status: "scheduled" | "watched";
+  /** The night's date; null while it's still being decided */
   watchDate: string | null;
   overrideReason: string | null;
   movie: { id: number; title: string; year: number | null; posterPath: string | null };
@@ -31,7 +32,6 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
   const rows = await db
     .select({
       cycleId: cycles.id,
-      month: cycles.month,
       status: cycles.status,
       watchDate: cycles.watchDate,
       overrideReason: cycles.overrideReason,
@@ -43,7 +43,7 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
     .from(cycles)
     .innerJoin(movies, eq(movies.id, cycles.winnerMovieId))
     .where(and(eq(cycles.groupId, groupId), HAS_NIGHT))
-    .orderBy(desc(cycles.month));
+    .orderBy(...newestNightFirst);
   if (!rows.length) return [];
 
   const ids = rows.map((r) => r.cycleId);
@@ -79,7 +79,6 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
       absences.some((a) => a.cycleId === r.cycleId);
     return {
       cycleId: r.cycleId,
-      month: r.month,
       status: r.status as "scheduled" | "watched",
       watchDate: r.watchDate,
       overrideReason: r.overrideReason,
@@ -238,8 +237,8 @@ export async function getNight(
 /** Movie nights where we watched this movie (for the movie page). */
 export async function nightsForMovie(groupId: number, movieId: number) {
   return db
-    .select({ cycleId: cycles.id, month: cycles.month, status: cycles.status })
+    .select({ cycleId: cycles.id, watchDate: cycles.watchDate, status: cycles.status })
     .from(cycles)
     .where(and(eq(cycles.groupId, groupId), eq(cycles.winnerMovieId, movieId), HAS_NIGHT))
-    .orderBy(desc(cycles.month));
+    .orderBy(...newestNightFirst);
 }

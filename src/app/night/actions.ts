@@ -282,7 +282,7 @@ export async function lockIn(
         status: "scheduled",
         winnerMovieId: movieId,
         overrideReason: overridden || skipped ? reason.trim().slice(0, 200) || null : null,
-        watchDate: date,
+        watchDate: date ?? cycle.watchDate,
       })
       .where(eq(cycles.id, cycleId));
     return null;
@@ -334,6 +334,26 @@ export async function markWatched(cycleId: number): Promise<ActionResult> {
         watchDate: cycle.watchDate ?? new Date().toISOString().slice(0, 10),
       })
       .where(eq(cycles.id, cycleId));
+    return null;
+  });
+  if (error) return { error };
+  refresh();
+  broadcast({ type: "status", cycleId, by: user.name });
+  return {};
+}
+
+/** Set (or clear) the date of the movie night we're working toward. */
+export async function setNightDate(
+  cycleId: number,
+  watchDate: string | null,
+): Promise<ActionResult> {
+  const { user, group } = await requireMember();
+  if (watchDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(watchDate)) return { error: "Bad date" };
+  const error = await db.transaction(async (tx) => {
+    const cycle = await lockCycle(tx, cycleId, group.id);
+    if (!cycle) return "Round not found";
+    if (cycle.status === "watched") return "This movie night is over";
+    await tx.update(cycles).set({ watchDate }).where(eq(cycles.id, cycleId));
     return null;
   });
   if (error) return { error };

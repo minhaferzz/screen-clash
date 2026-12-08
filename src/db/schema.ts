@@ -10,7 +10,9 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
@@ -116,7 +118,7 @@ export const libraryItems = pgTable(
   (t) => [primaryKey({ columns: [t.groupId, t.movieId] })],
 );
 
-// ── Monthly cycles & the spinner ───────────────────────────────────────────
+// ── Movie nights (rounds) & the spinner──────────────────────────────────────
 
 export const cycleStatus = pgEnum("cycle_status", [
   "nominating",
@@ -132,18 +134,22 @@ export const cycles = pgTable(
     groupId: integer()
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
-    /** First day of the month, e.g. 2026-12-01 */
-    month: date().notNull(),
     status: cycleStatus().notNull().default("nominating"),
     /** What the spinner landed on */
     suggestedMovieId: integer().references(() => movies.id),
     /** What we actually watched — may differ from the suggestion or the nominees */
     winnerMovieId: integer().references(() => movies.id),
     overrideReason: text(),
+    /** The movie night's date. Optional until it's decided; set once watched. */
     watchDate: date(),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.groupId, t.month)],
+  // One round in progress per group at a time; any number of nights per month.
+  (t) => [
+    uniqueIndex("cycles_one_open_per_group")
+      .on(t.groupId)
+      .where(sql`${t.status} <> 'watched'`),
+  ],
 );
 
 export const nominations = pgTable(

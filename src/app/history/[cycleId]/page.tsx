@@ -4,7 +4,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireMember } from "@/lib/group";
 import { getNight } from "@/lib/history";
-import { monthLabel } from "@/lib/cycles";
 import { backdropUrl, posterUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { ActionButton } from "@/components/action-button";
@@ -62,7 +61,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
             />
             <div className="space-y-2">
               <p className="text-sm uppercase tracking-widest text-gold">
-                {monthLabel(cycle.month)} movie night
+                Movie night
                 {cycle.status === "scheduled" && " · coming up"}
               </p>
               <h1 className="font-display text-6xl leading-none tracking-wide">

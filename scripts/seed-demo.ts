@@ -149,17 +149,20 @@ async function main() {
     .insert(schema.libraryItems)
     .values(movieIds.map((movieId) => ({ groupId: group.id, movieId, addedBy: pick(users).id })));
 
-  // 5. Two years of movie nights, January 2025 through last month.
+  // 5. Two years of movie nights since January 2025, every two to five weeks.
   const now = new Date();
-  const months: string[] = [];
-  for (let d = new Date(2025, 0, 1); d < new Date(now.getFullYear(), now.getMonth(), 1);) {
-    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`);
-    d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dates: string[] = [];
+  const lastNight = new Date(now.getTime() - 7 * 86400000);
+  for (let d = new Date(2025, 0, 10); d < lastNight;) {
+    dates.push(iso(d));
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * (2 + Math.floor(rand() * 4)));
   }
   const unwatched = new Set(shuffle(movieIds));
 
-  for (const [mi, month] of months.entries()) {
-    const latest = mi === months.length - 1;
+  for (const [mi, date] of dates.entries()) {
+    const latest = mi === dates.length - 1;
     const pool = [...unwatched];
     // Everyone throws in one or two; popular leftovers come back round after round.
     const noms: { movieId: number; userId: number }[] = [];
@@ -178,17 +181,15 @@ async function main() {
       : suggested;
     unwatched.delete(winner);
 
-    const day = 8 + Math.floor(rand() * 18);
     const [cycle] = await db
       .insert(schema.cycles)
       .values({
         groupId: group.id,
-        month,
         status: "watched",
         suggestedMovieId: suggested,
         winnerMovieId: winner,
         overrideReason: override ? pick(OVERRIDES) : null,
-        watchDate: `${month.slice(0, 8)}${String(day).padStart(2, "0")}`,
+        watchDate: date,
       })
       .returning();
 
@@ -220,7 +221,7 @@ async function main() {
       const m = MEMBERS[ui];
       const present = rand() < 0.86;
       await db.insert(schema.attendance).values({ cycleId: cycle.id, userId: u.id, present });
-      // Alex hasn't rated last month yet, so the demo shows the hidden-reviews state.
+      // Alex hasn't rated the last night yet, so the demo shows the hidden-reviews state.
       if (!present || (latest && m.admin) || rand() < 0.08) continue;
       const take = m.contrarian ? 11 - q : q;
       const rating = Math.max(1, Math.min(10, Math.round(take + m.bias + (rand() - 0.5) * 3)));
@@ -236,11 +237,10 @@ async function main() {
     }
   }
 
-  // 6. This month's round, open for nominations.
-  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  // 6. The next night's round, open for nominations and not dated yet.
   const [open] = await db
     .insert(schema.cycles)
-    .values({ groupId: group.id, month: thisMonth, status: "nominating" })
+    .values({ groupId: group.id, status: "nominating" })
     .returning();
   const left = shuffle([...unwatched]);
   await db
@@ -250,7 +250,7 @@ async function main() {
     );
 
   console.log(
-    `seeded ${dbName}: ${users.length} members, ${months.length} movie nights. Sign in as ${MEMBERS[0].email}.`,
+    `seeded ${dbName}: ${users.length} members, ${dates.length} movie nights. Sign in as ${MEMBERS[0].email}.`,
   );
   process.exit(0);
 }

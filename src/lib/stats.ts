@@ -6,7 +6,7 @@ const { cycles, movies, nominations, reviews, attendance, users, groupMembers, s
 
 export type Night = {
   cycleId: number;
-  month: string;
+  date: string;
   movie: {
     id: number;
     title: string;
@@ -84,7 +84,8 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
   const allCycles = await db
     .select({
       id: cycles.id,
-      month: cycles.month,
+      watchDate: cycles.watchDate,
+      createdAt: cycles.createdAt,
       status: cycles.status,
       suggested: cycles.suggestedMovieId,
       winner: cycles.winnerMovieId,
@@ -92,10 +93,13 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
     .from(cycles)
     .where(eq(cycles.groupId, groupId));
 
+  // A night counts in the year of its date; a round with no date yet, the year it opened.
+  const dateOf = (c: (typeof allCycles)[number]) =>
+    c.watchDate ?? c.createdAt.toISOString().slice(0, 10);
   const years = [
-    ...new Set(allCycles.filter((c) => c.status === "watched").map((c) => c.month.slice(0, 4))),
+    ...new Set(allCycles.filter((c) => c.status === "watched").map((c) => dateOf(c).slice(0, 4))),
   ].sort((a, b) => b.localeCompare(a));
-  const inYear = allCycles.filter((c) => !year || c.month.startsWith(year));
+  const inYear = allCycles.filter((c) => !year || dateOf(c).startsWith(year));
   const cycleIds = inYear.map((c) => c.id);
   const watched = inYear.filter((c) => c.status === "watched" && c.winner !== null);
   const watchedIds = watched.map((c) => c.id);
@@ -156,7 +160,7 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
 
   const movieById = new Map(movieRows.map((m) => [m.id, m]));
   const nights: Night[] = watched
-    .sort((a, b) => a.month.localeCompare(b.month))
+    .sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || a.id - b.id)
     .map((c) => {
       const ratings = unlocked.has(c.id)
         ? reviewRows
@@ -166,7 +170,7 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
       const rs = ratings.map((r) => r.rating);
       return {
         cycleId: c.id,
-        month: c.month,
+        date: dateOf(c),
         movie: movieById.get(c.winner!)!,
         ratings,
         avg: mean(rs),

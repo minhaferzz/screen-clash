@@ -1,8 +1,8 @@
 # Movie Night
 
-Monthly movie picker for a friend group. See [PLAN.md](PLAN.md) for the roadmap.
+Movie-night picker for a friend group, however often you meet. See [PLAN.md](PLAN.md) for the roadmap.
 
-**Phase 2a (done):** monthly rounds, nominations, a live-synced elimination wheel (undo, re-spin, reset), and a lock-in screen that can override the wheel.
+**Phase 2a (done):** rounds per movie night (named by date), nominations, a live-synced elimination wheel (undo, re-spin, reset), and a lock-in screen that can override the wheel.
 
 **Phase 1 (done):** Next.js + Postgres in Docker, Cloudflare Access sign-in, group + invite links, TMDB search with a local cache of movies, cast and directors.
 

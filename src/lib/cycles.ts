@@ -1,56 +1,42 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { nightShort } from "./night-dates";
 
 export type Cycle = typeof schema.cycles.$inferSelect;
 
 export const NOMINATION_CAP_MIN = 1;
 export const NOMINATION_CAP_MAX = 10;
 
-function firstOfMonth(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-function addMonth(month: string) {
-  const [y, m] = month.split("-").map(Number);
-  return firstOfMonth(new Date(y, m, 1));
-}
-
 /**
- * The round we're currently working on: the latest cycle that hasn't been watched.
- * If every cycle has been watched (or none exist), a new one is opened — for this
- * calendar month if it's free, otherwise the month after the last one.
+ * The round we're currently working on: the group's one cycle that hasn't been watched.
+ * If every cycle has been watched (or none exist), a new, undated one is opened. A group
+ * can meet as often as it likes; each night gets its date when someone sets it.
  */
 export async function getActiveCycle(groupId: number): Promise<Cycle> {
-  const open = await db.query.cycles.findFirst({
-    where: and(eq(schema.cycles.groupId, groupId), ne(schema.cycles.status, "watched")),
-    orderBy: desc(schema.cycles.month),
-  });
+  const openRound = () =>
+    db.query.cycles.findFirst({
+      where: and(eq(schema.cycles.groupId, groupId), ne(schema.cycles.status, "watched")),
+      orderBy: desc(schema.cycles.id),
+    });
+  const open = await openRound();
   if (open) return open;
 
-  const last = await db.query.cycles.findFirst({
-    where: eq(schema.cycles.groupId, groupId),
-    orderBy: desc(schema.cycles.month),
-  });
-  const thisMonth = firstOfMonth(new Date());
-  const month = last && last.month >= thisMonth ? addMonth(last.month) : thisMonth;
-
+  // The partial unique index allows one open round per group, so a racing request
+  // simply finds the one the other created.
   const [created] = await db
     .insert(schema.cycles)
-    .values({ groupId, month })
+    .values({ groupId })
     .onConflictDoNothing()
     .returning();
-  if (created) return created;
-  // Lost a race with another request creating the same month.
-  return (await db.query.cycles.findFirst({
-    where: and(eq(schema.cycles.groupId, groupId), eq(schema.cycles.month, month)),
-  }))!;
+  return created ?? (await openRound())!;
 }
 
-export function monthLabel(month: string) {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
-}
+/** Newest night first: by date, undated (still being decided) on top. */
+export const newestNightFirst = [
+  sql`${schema.cycles.watchDate} desc nulls first`,
+  desc(schema.cycles.id),
+];
 
 export type Nominee = {
   nominationId: number;
@@ -66,7 +52,7 @@ export type Nominee = {
   eliminatedRound: number | null;
   /** Added in the last few seconds (for a highlight) */
   justAdded: boolean;
-  /** Month label of a previous round where we watched it, if any */
+  /** Date label of a previous night where we watched it, if any */
   watchedIn: string | null;
 };
 
@@ -93,19 +79,19 @@ export async function getNominees(cycleId: number, groupId: number): Promise<Nom
     .where(eq(schema.nominations.cycleId, cycleId))
     .orderBy(asc(schema.nominations.id));
 
-  const watched = await watchedMonths(
+  const watched = await watchedDates(
     groupId,
     rows.map((r) => r.movieId),
   );
   return rows.map((r) => ({ ...r, watchedIn: watched.get(r.movieId) ?? null }));
 }
 
-/** movieId → month label for movies this group has already watched. */
-export async function watchedMonths(groupId: number, movieIds: number[]) {
+/** movieId → date label for movies this group has already watched. */
+export async function watchedDates(groupId: number, movieIds: number[]) {
   const out = new Map<number, string>();
   if (!movieIds.length) return out;
   const rows = await db
-    .select({ movieId: schema.cycles.winnerMovieId, month: schema.cycles.month })
+    .select({ movieId: schema.cycles.winnerMovieId, date: schema.cycles.watchDate })
     .from(schema.cycles)
     .where(
       and(
@@ -114,7 +100,7 @@ export async function watchedMonths(groupId: number, movieIds: number[]) {
         inArray(schema.cycles.winnerMovieId, movieIds),
       ),
     );
-  for (const r of rows) if (r.movieId) out.set(r.movieId, monthLabel(r.month));
+  for (const r of rows) if (r.movieId) out.set(r.movieId, nightShort(r.date));
   return out;
 }
 

@@ -1,6 +1,6 @@
 # Movie Night — Plan
 
-A web app for a friend group that watches one movie a month: nominate movies, run an over-the-top elimination spinner, log what we watched with ratings/notes, and hold year-end awards.
+A web app for a friend group that meets for movie nights (monthly, weekly, whenever; each night is named by its date): nominate movies, run an over-the-top elimination spinner, log what we watched with ratings/notes, and hold year-end awards.
 
 ## Decisions
 - **Hosting:** self-hosted on Unraid via Docker Compose, exposed with a Cloudflare Tunnel.
@@ -23,11 +23,11 @@ A web app for a friend group that watches one movie a month: nominate movies, ru
 ### 1. Group & members
 - One group; invite link to join. Roles: admin, member.
 
-### 2. Monthly nominations
-- TMDB search-as-you-type → add to the current month's list.
+### 2. Nominations for the next movie night
+- TMDB search-as-you-type → add to the next movie night's list.
 - Configurable cap per person (default 2), no duplicates, warn if already watched.
 - Card: poster, year, runtime, nominator.
-- Optional carry-over of non-winners to next month.
+- Optional carry-over of non-winners to the next movie night.
 
 ### 3. Elimination spinner — "The Showdown"
 - **Pre-show:** lights dim, posters fly in, film-leader countdown.
@@ -92,7 +92,7 @@ groups(id, name, invite_code)            group_members(group_id, user_id, role)
 movies(id, tmdb_id, title, year, poster_path, runtime, genres, cached_json)
 people(id, tmdb_id, name, gender, profile_path)
 movie_credits(movie_id, person_id, role, character, order)
-cycles(id, group_id, month, status, suggested_movie_id, winner_movie_id, override_reason, watch_date)
+cycles(id, group_id, status, suggested_movie_id, winner_movie_id, override_reason, watch_date)  -- one open round per group; watch_date names the night
 nominations(id, cycle_id, movie_id, user_id, eliminated_round)
 spins(id, cycle_id, round, eliminated_movie_id, animation_variant, undone, created_at)
 reviews(id, movie_id, cycle_id, user_id, rating, notes, fav_person_id, fav_quote)
@@ -116,7 +116,7 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
 ## Phases
 1. ✅ **Foundation** — scaffold, Dockerfile + docker-compose (dev = prod), Postgres + Drizzle schema, auth, group invite, TMDB search + caching.
 2. **Nominations & spinner**
-   - ✅ 2a: monthly cycle, nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
+   - ✅ 2a: rounds (one per movie night), nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
    - 2b: the show — animations, sound, face-off, winner reveal, OBJECTION flow, intensity settings.
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
