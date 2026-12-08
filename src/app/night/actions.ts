@@ -2,7 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin, requireMember } from "@/lib/group";
 import { cacheMovie } from "@/lib/movies";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/selectors";
 import { createBracket } from "@/lib/bracket";
 import { createDoors } from "@/lib/doors";
+import { RACE_HEAT, finalOrder, finalVariant } from "@/lib/race-shared";
 
 export type ActionResult = { error?: string };
 
@@ -166,6 +167,8 @@ export async function startChoosing(
     } else if (selector === "mystery") {
       await createDoors(tx, cycleId);
       await tx.update(cycles).set({ selectorMode: "pick" }).where(eq(cycles.id, cycleId));
+    } else if (selector === "race") {
+      await tx.update(cycles).set({ selectorMode: "heats" }).where(eq(cycles.id, cycleId));
     }
     return null;
   });
@@ -196,6 +199,16 @@ export type SpinResult = ActionResult & { event?: Extract<CycleEvent, { type: "s
  * nominee is out and every screen animates the same result. Rounds are stored as spins,
  * whichever game played them, so undo, re-spin and reset work for all of them.
  */
+/** A fair shuffle, using the server's crypto randomness. */
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 export async function spin(cycleId: number): Promise<SpinResult> {
   const { user, group } = await requireMember();
 
@@ -226,27 +239,49 @@ export async function spin(cycleId: number): Promise<SpinResult> {
       .orderBy(asc(nominations.id));
     if (left.length < 2) return { error: "Need at least two movies on the wheel" };
 
-    const loser = left[randomInt(left.length)];
     const round = (last?.round ?? 0) + 1;
-    // The wheel: which exit animation. Hot potato: how many times the fuse jumps.
-    // Prize drop: nothing (its bounces come from the round's id).
-    const variant =
-      cycle.selector === "hotPotato"
-        ? `hops:${HOPS_MIN + randomInt(HOPS_SPREAD)}`
-        : cycle.selector === "prizeDrop"
-          ? "drop"
-          : VARIANTS[randomInt(VARIANTS.length)];
+    // Who's out, in order. One big race knocks out everyone but the winner at once,
+    // last place first; every other game knocks out one.
+    let out: typeof left;
+    let variant: string;
+    if (cycle.selector === "race" && cycle.selectorMode === "final") {
+      const order = shuffle(left); // finishing order, winner first
+      out = order.slice(1).reverse();
+      variant = finalVariant(order.map((l) => l.movieId));
+    } else {
+      out = [left[randomInt(left.length)]];
+      // The wheel: which exit animation. Hot potato: how many times the fuse jumps.
+      // Prize drop and heats: nothing more (their moves come from the round's id).
+      variant =
+        cycle.selector === "hotPotato"
+          ? `hops:${HOPS_MIN + randomInt(HOPS_SPREAD)}`
+          : cycle.selector === "prizeDrop"
+            ? "drop"
+            : cycle.selector === "race"
+              ? RACE_HEAT
+              : VARIANTS[randomInt(VARIANTS.length)];
+    }
 
-    await tx
-      .update(nominations)
-      .set({ eliminatedRound: round })
-      .where(eq(nominations.id, loser.id));
-    const [row] = await tx
-      .insert(spins)
-      .values({ cycleId, round, eliminatedMovieId: loser.movieId, animationVariant: variant })
-      .returning({ id: spins.id });
+    const ids: number[] = [];
+    for (const [i, loser] of out.entries()) {
+      await tx
+        .update(nominations)
+        .set({ eliminatedRound: round + i })
+        .where(eq(nominations.id, loser.id));
+      const [row] = await tx
+        .insert(spins)
+        .values({
+          cycleId,
+          round: round + i,
+          eliminatedMovieId: loser.movieId,
+          animationVariant: variant,
+        })
+        .returning({ id: spins.id });
+      ids.push(row.id);
+    }
+    const loser = out[0];
 
-    const survivors = left.filter((l) => l.id !== loser.id);
+    const survivors = left.filter((l) => !out.includes(l));
     await tx
       .update(cycles)
       .set({ suggestedMovieId: survivors.length === 1 ? survivors[0].movieId : null })
@@ -255,7 +290,7 @@ export async function spin(cycleId: number): Promise<SpinResult> {
     const event: Extract<CycleEvent, { type: "spin" }> = {
       type: "spin",
       cycleId,
-      spinId: row.id,
+      spinId: ids[0],
       round,
       eliminatedMovieId: loser.movieId,
       wheel: left.map((l) => l.movieId),
@@ -285,12 +320,39 @@ async function undoLastSpin(cycleId: number, groupId: number): Promise<string | 
       .limit(1);
     if (!last) return "Nothing to undo";
 
-    await tx.update(spins).set({ undone: true }).where(eq(spins.id, last.id));
+    // One big race is undone as a whole.
+    const batch = finalOrder(last.animationVariant ?? "")
+      ? await tx
+          .select()
+          .from(spins)
+          .where(
+            and(
+              eq(spins.cycleId, cycleId),
+              eq(spins.undone, false),
+              eq(spins.animationVariant, last.animationVariant ?? ""),
+            ),
+          )
+      : [last];
+    await tx
+      .update(spins)
+      .set({ undone: true })
+      .where(
+        inArray(
+          spins.id,
+          batch.map((b) => b.id),
+        ),
+      );
     await tx
       .update(nominations)
       .set({ eliminatedRound: null })
       .where(
-        and(eq(nominations.cycleId, cycleId), eq(nominations.movieId, last.eliminatedMovieId)),
+        and(
+          eq(nominations.cycleId, cycleId),
+          inArray(
+            nominations.movieId,
+            batch.map((b) => b.eliminatedMovieId),
+          ),
+        ),
       );
     await tx.update(cycles).set({ suggestedMovieId: null }).where(eq(cycles.id, cycleId));
     return null;

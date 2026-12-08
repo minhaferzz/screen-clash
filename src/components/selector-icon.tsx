@@ -95,11 +95,36 @@ export function PegsIcon({ className = "size-[1.15em]" }: { className?: string }
   );
 }
 
+/** A line-drawn chequered flag. */
+export function FlagIcon({ className = "size-[1.15em]" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <path d="M5 21V3" />
+      <path d="M5 4h14v10H5" />
+      <path
+        d="M5 4h3.5v3.33H5zM12 4h3.5v3.33H12zM8.5 7.33H12v3.34H8.5zM15.5 7.33H19v3.34h-3.5zM5 10.67h3.5V14H5zM12 10.67h3.5V14H12z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
 /** Each selector's icon, drawn in currentColor. */
 export function SelectorIcon({ id, className }: { id: SelectorId; className?: string }) {
   if (id === "headToHead") return <BracketIcon className={className} />;
   if (id === "mystery") return <DoorIcon className={className} />;
   if (id === "hotPotato") return <FuseIcon className={className} />;
   if (id === "prizeDrop") return <PegsIcon className={className} />;
+  if (id === "race") return <FlagIcon className={className} />;
   return <WheelIcon className={className} />;
 }

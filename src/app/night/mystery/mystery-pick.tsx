@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
-import type { DoorView, MysteryMode } from "@/lib/doors-shared";
+import { MYSTERY_MODES, type DoorView, type MysteryMode } from "@/lib/doors-shared";
 import { Objection, WinnerReveal, type StageMovie } from "../spin/stage";
 import { sfx, unlockAudio } from "../spin/sfx";
 import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settings";
@@ -14,7 +14,7 @@ import { Champion } from "../shared/champion";
 import { resetRound } from "../actions";
 import { openDoor, setMysteryMode, undoDoor } from "./actions";
 import { Door, type DoorLook } from "./door";
-import { ModePicker } from "./mode-picker";
+import { ModePicker } from "../shared/mode-picker";
 
 type DoorEvent = Extract<CycleEvent, { type: "door" }>;
 
@@ -252,8 +252,11 @@ export function MysteryPick({
           }
         >
           <ModePicker
+            label="How the doors decide"
+            modes={MYSTERY_MODES}
             mode={mode}
             locked={opened > 0}
+            lockedHint="Undo back to no open doors to change it."
             onChange={(m) => void act(() => setMysteryMode(cycleId, m))}
           />
         </HouseRules>

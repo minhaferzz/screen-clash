@@ -4,6 +4,15 @@ import { db, schema } from "@/db";
 
 const { cycles, movies, nominations, reviews, attendance, users, groupMembers, spins } = schema;
 
+/** A knockout's animation, for the stats: the wheel's exits by name, other games by game. */
+function variantLabel(variant: string | null) {
+  if (!variant) return "classic";
+  if (variant.startsWith("hops:")) return "hot potato";
+  if (variant === "drop") return "prize drop";
+  if (variant.startsWith("race:")) return "the race";
+  return variant;
+}
+
 export type Night = {
   cycleId: number;
   date: string;
@@ -328,7 +337,7 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
       spins: real.length,
       undone: spinRows.length - real.length,
       overrides,
-      variants: top(tally(real.map((s) => s.variant ?? "classic")), 8).map(([label, value]) => ({
+      variants: top(tally(real.map((s) => variantLabel(s.variant))), 8).map(([label, value]) => ({
         label,
         value,
       })),

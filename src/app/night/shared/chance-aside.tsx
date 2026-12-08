@@ -18,6 +18,7 @@ export function ChanceAside({
   disabled,
   act,
   onUndo,
+  rules,
 }: {
   cycleId: number;
   /** The game in a sentence, e.g. "the potato" */
@@ -32,6 +33,8 @@ export function ChanceAside({
   act: (run: () => Promise<{ error?: string }>) => void;
   /** Before an undo (forget rounds already shown) */
   onUndo?: () => void;
+  /** The game's own house rules, if any */
+  rules?: React.ReactNode;
 }) {
   const router = useRouter();
   return (
@@ -58,7 +61,9 @@ export function ChanceAside({
             return out;
           })
         }
-      />
+      >
+        {rules}
+      </HouseRules>
       <ShowSettingsCard />
     </aside>
   );
