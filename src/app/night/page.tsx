@@ -15,6 +15,7 @@ import { markWatched, nominate, resetRound, unlock, withdrawNomination } from ".
 import { MyNominations } from "./my-nominations";
 import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
+import { nightHasCome } from "@/lib/night-dates";
 
 type Nominee = Awaited<ReturnType<typeof getNominees>>[number];
 
@@ -121,7 +122,7 @@ export default async function NightPage() {
                 </p>
               )}
               <div className="mt-auto flex flex-wrap gap-3 pt-3">
-                {role === "admin" && (
+                {(role === "admin" || nightHasCome(cycle.watchDate)) && (
                   <ActionButton
                     action={markWatched.bind(null, cycle.id)}
                     className="btn-primary"

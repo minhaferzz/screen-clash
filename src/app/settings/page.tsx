@@ -8,6 +8,9 @@ import { GroupSettings } from "./group-settings";
 import { PickingSettings } from "./picking-settings";
 import { SettingsSection } from "./settings-section";
 import { AvatarPicker } from "./avatar-picker";
+import { MemberRoles } from "./member-roles";
+import { asc, eq, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
 
 /**
  * Settings, in sections: you, the group, and how the movie gets picked. Members see their
@@ -17,7 +20,22 @@ export default async function SettingsPage() {
   const membership = await requireMember();
   const { user, group, role } = membership;
   const admin = role === "admin";
-  const inviteUrl = admin ? await buildInviteUrl(group.inviteCode) : null;
+  const [inviteUrl, members] = await Promise.all([
+    admin ? buildInviteUrl(group.inviteCode) : null,
+    admin
+      ? db
+          .select({
+            id: schema.users.id,
+            name: schema.users.name,
+            avatarUrl: schema.users.avatarUrl,
+            role: schema.groupMembers.role,
+          })
+          .from(schema.groupMembers)
+          .innerJoin(schema.users, eq(schema.users.id, schema.groupMembers.userId))
+          .where(eq(schema.groupMembers.groupId, group.id))
+          .orderBy(asc(sql`lower(${schema.users.name})`), asc(schema.users.id))
+      : [],
+  ]);
 
   return (
     <>
@@ -63,12 +81,18 @@ export default async function SettingsPage() {
                 surpriseExcluded={group.surpriseExcluded}
               />
             </SettingsSection>
+            <SettingsSection
+              title="Admins"
+              about="Admins change these settings, send movies to Radarr, and can fix anyone's nominations and check-ins. Anyone can mark the night as watched once it comes."
+            >
+              <MemberRoles members={members} youId={user.id} />
+            </SettingsSection>
           </>
         ) : (
           <SettingsSection title="The group">
             <p className="text-sm text-muted">
               Each member can nominate {group.nominationCap} movie
-              {group.nominationCap === 1 ? "" : "s"} per round. The admin sets this.
+              {group.nominationCap === 1 ? "" : "s"} per round. Admins set this.
             </p>
           </SettingsSection>
         )}

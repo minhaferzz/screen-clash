@@ -60,7 +60,7 @@ export default async function HistoryPage() {
 
         {watched.length === 0 ? (
           <p className="text-muted">
-            Nothing watched yet. When the admin marks a movie night as watched, it shows up here.
+            Nothing watched yet. Once a movie night is marked as watched, it shows up here.
           </p>
         ) : (
           [...years].map(([year, list]) => (

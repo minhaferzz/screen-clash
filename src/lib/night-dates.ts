@@ -41,3 +41,13 @@ export function nightTick(date: string) {
   const d = parse(date);
   return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} '${String(d.getFullYear()).slice(2)}`;
 }
+
+/** Today as YYYY-MM-DD, on this machine's clock (local, not UTC). */
+export function todayIso() {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Has the movie night arrived? A night with no date yet counts as now. */
+export const nightHasCome = (date: string | null) => !date || date <= todayIso();

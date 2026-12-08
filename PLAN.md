@@ -21,7 +21,7 @@ A web app for a friend group that meets for movie nights (monthly, weekly, whene
 ## Features
 
 ### 1. Group & members
-- One group; invite link to join. Roles: admin, member.
+- One group; invite link to join. Roles: admin, member. Admins can make others admins (the last one can't step down). Anyone can mark the night watched once its date comes; admins any time.
 
 ### 2. Nominations for the next movie night
 - TMDB search-as-you-type → add to the next movie night's list.

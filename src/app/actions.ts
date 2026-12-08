@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/group";
@@ -103,6 +103,40 @@ export async function updateNominationCap(formData: FormData) {
   if (!Number.isInteger(cap) || cap < NOMINATION_CAP_MIN || cap > NOMINATION_CAP_MAX) return;
   await db.update(schema.groups).set({ nominationCap: cap }).where(eq(schema.groups.id, group.id));
   revalidatePath("/", "layout");
+}
+
+/**
+ * Admin: make a member an admin, or not. There's always at least one admin, so the last
+ * one can't step down (or be stepped down).
+ */
+export async function setMemberRole(
+  userId: number,
+  role: "admin" | "member",
+): Promise<{ error?: string }> {
+  const { group } = await requireAdmin();
+  const { groupMembers } = schema;
+  const error = await db.transaction(async (tx) => {
+    // Lock the group's memberships so two admins stepping down at once can't leave none.
+    const rows = await tx
+      .select({ userId: groupMembers.userId, role: groupMembers.role })
+      .from(groupMembers)
+      .where(eq(groupMembers.groupId, group.id))
+      .for("update");
+    const target = rows.find((r) => r.userId === userId);
+    if (!target) return "They're not in the group";
+    if (target.role === role) return null;
+    if (role === "member" && rows.filter((r) => r.role === "admin").length <= 1) {
+      return "The group needs at least one admin";
+    }
+    await tx
+      .update(groupMembers)
+      .set({ role })
+      .where(and(eq(groupMembers.groupId, group.id), eq(groupMembers.userId, userId)));
+    return null;
+  });
+  if (error) return { error };
+  revalidatePath("/", "layout");
+  return {};
 }
 
 /** Admin: rename the group. Same 60-character limit as when it's created. */

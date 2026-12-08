@@ -4,7 +4,8 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { requireAdmin, requireMember } from "@/lib/group";
+import { requireMember } from "@/lib/group";
+import { nightHasCome, todayIso } from "@/lib/night-dates";
 import { cacheMovie } from "@/lib/movies";
 import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -475,18 +476,24 @@ export async function unlock(cycleId: number): Promise<ActionResult> {
   return {};
 }
 
-/** Admin: we watched it. Closes the round; the next visit opens a new one. */
+/**
+ * We watched it. Closes the round; the next visit opens a new one. Anyone can, once the
+ * night has come, so nobody waits on an admin; admins can any time.
+ */
 export async function markWatched(cycleId: number): Promise<ActionResult> {
-  const { user, group } = await requireAdmin();
+  const { user, group, role } = await requireMember();
   const error = await db.transaction(async (tx) => {
     const cycle = await lockCycle(tx, cycleId, group.id);
     if (!cycle) return "Round not found";
     if (cycle.status !== "scheduled") return "Lock in a movie first";
+    if (role !== "admin" && !nightHasCome(cycle.watchDate)) {
+      return "You can mark it watched on the night";
+    }
     await tx
       .update(cycles)
       .set({
         status: "watched",
-        watchDate: cycle.watchDate ?? new Date().toISOString().slice(0, 10),
+        watchDate: cycle.watchDate ?? todayIso(),
       })
       .where(eq(cycles.id, cycleId));
     return null;
