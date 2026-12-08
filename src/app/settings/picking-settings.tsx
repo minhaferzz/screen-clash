@@ -1,7 +1,7 @@
 import { FAMILIES, SELECTOR_LIST, type Family } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { SubmitButton } from "@/components/submit-button";
-import { updatePickingSettings } from "./actions";
+import { updatePickingSettings } from "../actions";
 
 /**
  * Admin: how the group picks its movie. The kind of game "How are we picking tonight?"
@@ -25,7 +25,7 @@ export function PickingSettings({
     >
       <div className="space-y-2">
         <label htmlFor="family" className="block text-sm text-muted">
-          Picking the movie: start with
+          Start on
         </label>
         <select
           id="family"

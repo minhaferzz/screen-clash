@@ -5,19 +5,10 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, getMembership } from "@/lib/group";
 import { Nav } from "@/components/nav";
-import { CopyButton } from "@/components/copy-button";
-import { SubmitButton } from "@/components/submit-button";
-import {
-  createGroup,
-  regenerateInvite,
-  updateGroupName,
-  updateMyName,
-  updateNominationCap,
-} from "./actions";
-import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
+import { createGroup } from "./actions";
 import { posterUrl } from "@/lib/tmdb-images";
 import { NextNightCard } from "./next-night-card";
-import { PickingSettings } from "./picking-settings";
+import { SettingsCard } from "./settings/settings-card";
 
 export default async function Home() {
   const user = await requireUser();
@@ -109,7 +100,7 @@ export default async function Home() {
 
         {/* grid-cols-1 + min-w-0: without them the column grows to fit the inputs' default
             width and the page scrolls sideways on narrow phones. */}
-        <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <section className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
           <div className="card min-w-0 p-5">
             <h2 className="font-display text-2xl tracking-wide text-gold">
               Members ({members.length})
@@ -124,100 +115,12 @@ export default async function Home() {
             </ul>
           </div>
 
-          <div className="card min-w-0 space-y-5 p-5">
-            <h2 className="font-display text-2xl tracking-wide text-gold">Settings</h2>
-            <form action={updateMyName} className="space-y-2">
-              <label className="block text-sm text-muted">Your display name</label>
-              <div className="flex gap-2">
-                <input name="name" defaultValue={user.name} className="input min-w-0 flex-1" />
-                <SubmitButton>Save</SubmitButton>
-              </div>
-            </form>
-
-            {role === "admin" && (
-              <form action={updateGroupName} className="space-y-2">
-                <label htmlFor="group-name" className="block text-sm text-muted">
-                  Group name
-                </label>
-                <div className="flex gap-2">
-                  {/* Keyed on the saved name so the form's reset after saving shows it. */}
-                  <input
-                    key={group.name}
-                    id="group-name"
-                    name="name"
-                    required
-                    maxLength={60}
-                    defaultValue={group.name}
-                    className="input min-w-0 flex-1"
-                  />
-                  <SubmitButton>Save</SubmitButton>
-                </div>
-              </form>
-            )}
-
-            {role === "admin" ? (
-              <form action={updateNominationCap} className="space-y-2">
-                <label htmlFor="cap" className="block text-sm text-muted">
-                  Nominations per member, per round
-                </label>
-                <div className="flex gap-2">
-                  {/* Keyed on the saved value: React resets the form after the action, and a
-                      <select> resets to the value it first mounted with, not the new one. */}
-                  <select
-                    key={group.nominationCap}
-                    id="cap"
-                    name="cap"
-                    defaultValue={group.nominationCap}
-                    className="input select min-w-0 flex-1"
-                  >
-                    {Array.from(
-                      { length: NOMINATION_CAP_MAX - NOMINATION_CAP_MIN + 1 },
-                      (_, i) => NOMINATION_CAP_MIN + i,
-                    ).map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  <SubmitButton>Save</SubmitButton>
-                </div>
-                <p className="text-xs text-muted">
-                  Lowering it keeps nominations already made; people just can&apos;t add more.
-                </p>
-              </form>
-            ) : (
-              <p className="text-sm text-muted">
-                Each member can nominate {group.nominationCap} movie
-                {group.nominationCap === 1 ? "" : "s"} per round.
-              </p>
-            )}
-
-            {role === "admin" && (
-              <PickingSettings
-                defaultFamily={group.defaultFamily}
-                surpriseExcluded={group.surpriseExcluded}
-              />
-            )}
-
-            {inviteUrl && (
-              <div className="space-y-2">
-                <label className="block text-sm text-muted">Invite link</label>
-                <div className="flex gap-2">
-                  <input readOnly value={inviteUrl} className="input min-w-0 flex-1 text-xs" />
-                  <CopyButton text={inviteUrl} />
-                </div>
-                <form action={regenerateInvite}>
-                  <SubmitButton
-                    className="text-xs text-muted underline"
-                    pendingLabel="Resetting…"
-                    doneLabel="New link made ✓"
-                  >
-                    Reset link (old one stops working)
-                  </SubmitButton>
-                </form>
-              </div>
-            )}
-          </div>
+          <SettingsCard
+            userName={user.name}
+            admin={role === "admin"}
+            group={group}
+            inviteUrl={inviteUrl}
+          />
         </section>
       </main>
     </>
