@@ -54,7 +54,7 @@ export function MembersCard({
         {inviteUrl && <CopyButton text={inviteUrl} label="Copy invite link" />}
       </div>
 
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
         {members.map((m) => {
           const you = m.id === youId;
           const lines = [
@@ -65,9 +65,9 @@ export function MembersCard({
           // Your own tile goes where you can act on it.
           const href = !you
             ? null
-            : lines.some((l) => l.todo && l.kind === "nominate")
+            : lines.some((l) => l.state !== "done" && l.kind === "nominate")
               ? "/night"
-              : lines.some((l) => l.todo && l.kind === "rate") && lastNight
+              : lines.some((l) => l.state === "todo" && l.kind === "rate") && lastNight
                 ? `/history/${lastNight.cycleId}`
                 : null;
           const tile = (
@@ -77,11 +77,16 @@ export function MembersCard({
                 {you && <span className="text-xs text-muted">(you)</span>}
                 {m.role === "admin" && <span className="text-xs text-gold">admin</span>}
               </p>
-              {lines.map((l) => (
-                <p key={l.kind} className={`text-xs ${l.todo ? "text-marquee" : "text-muted"}`}>
-                  {l.text}
-                </p>
-              ))}
+              {lines.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted">
+                  {lines.map((l) => (
+                    <span key={l.kind} className="flex items-center gap-1.5 whitespace-nowrap">
+                      <Mark state={l.state} />
+                      {l.text}
+                    </span>
+                  ))}
+                </div>
+              )}
             </>
           );
           return (
@@ -89,13 +94,13 @@ export function MembersCard({
               {href ? (
                 <Link
                   href={href}
-                  className="block h-full rounded-lg bg-surface-2 px-3 py-2 ring-1 ring-gold/40 transition hover:ring-gold"
+                  className="block h-full rounded-lg bg-surface-2 px-4 py-3 ring-1 ring-gold/40 transition hover:ring-gold"
                 >
                   {tile}
                 </Link>
               ) : (
                 <div
-                  className={`h-full rounded-lg bg-surface-2 px-3 py-2 ${you ? "ring-1 ring-gold/40" : ""}`}
+                  className={`h-full rounded-lg bg-surface-2 px-4 py-3 ${you ? "ring-1 ring-gold/40" : ""}`}
                 >
                   {tile}
                 </div>
@@ -108,19 +113,26 @@ export function MembersCard({
   );
 }
 
-type Line = { kind: "nominate" | "rate"; text: string; todo: boolean };
+/** done ✓, todo ○ (still to do), skipped – (missed the night) */
+type State = "done" | "todo" | "skipped";
+type Line = { kind: "nominate" | "rate"; text: string; state: State };
+
+function Mark({ state }: { state: State }) {
+  if (state === "done") return <span className="w-3 text-center text-emerald-300">✓</span>;
+  if (state === "skipped") return <span className="w-3 text-center">–</span>;
+  return (
+    <span className="flex w-3 justify-center">
+      <span className="size-2 rounded-full ring-1 ring-muted" />
+    </span>
+  );
+}
 
 function nominationLine(n: number, cap: number): Line {
-  if (n === 0) return { kind: "nominate", text: "Nothing nominated yet", todo: true };
-  return {
-    kind: "nominate",
-    text: n >= cap ? `${n} of ${cap} nominated ✓` : `${n} of ${cap} nominated`,
-    todo: false,
-  };
+  return { kind: "nominate", text: `${n}/${cap} nominated`, state: n >= cap ? "done" : "todo" };
 }
 
 function ratingLine(rated: boolean, missed: boolean): Line {
-  if (rated) return { kind: "rate", text: "Rated ✓", todo: false };
-  if (missed) return { kind: "rate", text: "Missed it", todo: false };
-  return { kind: "rate", text: "Not rated yet", todo: true };
+  if (rated) return { kind: "rate", text: "Rated", state: "done" };
+  if (missed) return { kind: "rate", text: "Missed it", state: "skipped" };
+  return { kind: "rate", text: "Not rated", state: "todo" };
 }
