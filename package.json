@@ -11,6 +11,7 @@
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit",
     "seed:demo": "tsx --env-file=.env --conditions=react-server scripts/seed-demo.ts",
+    "seed:history": "tsx --env-file=.env --conditions=react-server scripts/seed-history.ts",
     "dev:demo": "tsx --env-file=.env scripts/dev-demo.ts"
   },
   "dependencies": {
