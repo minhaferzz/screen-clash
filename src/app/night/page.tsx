@@ -11,9 +11,8 @@ import { NightDate } from "./night-date";
 import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
 import { markWatched, nominate, resetRound, unlock, withdrawNomination } from "./actions";
-import { WheelIcon } from "@/components/wheel-icon";
+import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
-import { StartChoosingButton } from "./start-choosing-button";
 
 type Nominee = Awaited<ReturnType<typeof getNominees>>[number];
 
@@ -40,7 +39,6 @@ export default async function NightPage() {
   const choosing = cycle.status === "choosing";
   /** The selector has narrowed it to one, but nobody has locked it in yet. */
   const wheelPick = choosing && remaining.length === 1 ? remaining[0] : null;
-  const selectorIcon = selector.id === "wheel" ? <WheelIcon /> : null;
 
   const status =
     cycle.status === "nominating"
@@ -79,19 +77,19 @@ export default async function NightPage() {
                   href={selector.href}
                   className="btn-primary inline-flex flex-1 items-center justify-center gap-2 sm:flex-none"
                 >
-                  {selectorIcon} {selector.goLabel}
+                  <SelectorIcon id={selector.id} /> {selector.goLabel}
                 </Link>
               ) : (
-                <StartChoosingButton
-                  cycleId={cycle.id}
-                  selector="wheel"
-                  disabled={nominees.length < 2}
-                  className="btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-nowrap"
+                <Link
+                  href="/night/pick"
+                  aria-disabled={nominees.length < 2}
+                  className={`btn-primary inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap sm:flex-none ${
+                    nominees.length < 2 ? "pointer-events-none opacity-50" : ""
+                  }`}
                 >
-                  <WheelIcon />
-                  <span className="sm:hidden">Close &amp; spin</span>
-                  <span className="hidden sm:inline">Close nominations &amp; spin</span>
-                </StartChoosingButton>
+                  <span className="sm:hidden">Close &amp; pick →</span>
+                  <span className="hidden sm:inline">Close nominations →</span>
+                </Link>
               )}
             </div>
           )}

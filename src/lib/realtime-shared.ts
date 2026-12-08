@@ -16,6 +16,17 @@ export type CycleEvent =
       variant: string;
       by: string;
     }
+  | {
+      /** Head to head: someone tapped a matchup's winner */
+      type: "matchup";
+      cycleId: number;
+      matchupId: number;
+      winnerMovieId: number;
+      loserMovieId: number;
+      /** Set when this decided the final */
+      champion: boolean;
+      by: string;
+    }
   | { type: "undo"; cycleId: number; by: string }
   | { type: "reset"; cycleId: number; by: string }
   | { type: "nominations"; cycleId: number }

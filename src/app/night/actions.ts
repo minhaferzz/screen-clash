@@ -9,6 +9,7 @@ import { cacheMovie } from "@/lib/movies";
 import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
 import { SELECTORS, isSelectorId, type SelectorId } from "@/lib/selectors";
+import { createBracket } from "@/lib/bracket";
 
 export type ActionResult = { error?: string };
 
@@ -147,6 +148,10 @@ export async function startChoosing(
       .where(eq(nominations.cycleId, cycleId));
     if (n < 2) return "Need at least two nominees";
     await tx.update(cycles).set({ status: "choosing", selector }).where(eq(cycles.id, cycleId));
+    if (selector === "headToHead") {
+      // Two nominees make a bracket that's just the final.
+      await createBracket(tx, cycleId);
+    }
     return null;
   });
   if (error) return { error };
@@ -281,6 +286,7 @@ export async function resetRound(cycleId: number): Promise<ActionResult> {
       return "Unlock the pick first";
     }
     await tx.update(spins).set({ undone: true }).where(eq(spins.cycleId, cycleId));
+    await tx.delete(schema.matchups).where(eq(schema.matchups.cycleId, cycleId));
     await tx
       .update(nominations)
       .set({ eliminatedRound: null })

@@ -30,6 +30,8 @@ export type Selector = {
   pickBadge: string;
   /** In a sentence: "overrule the wheel" */
   noun: string;
+  /** How many nominees it suits */
+  bestFor: string;
 };
 
 export const SELECTORS: Record<SelectorId, Selector> = {
@@ -44,18 +46,20 @@ export const SELECTORS: Record<SelectorId, Selector> = {
     goLabel: "To the spinner",
     pickBadge: "Wheel's pick",
     noun: "the wheel",
+    bestFor: "Up to about 10 movies",
   },
   headToHead: {
     id: "headToHead",
     family: "together",
     name: "Head to head",
-    blurb: "A bracket of matchups, two posters at a time. Vote, argue, tap the winner.",
+    blurb: "A bracket of matchups, two posters at a time. Argue it out and tap the winner.",
     href: "/night/h2h",
     running: "Head to head",
     chosen: "The bracket has chosen",
     goLabel: "To the bracket",
     pickBadge: "Bracket winner",
     noun: "the bracket",
+    bestFor: "Any number of movies",
   },
 };
 

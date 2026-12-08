@@ -1,0 +1,78 @@
+"use client";
+
+import { useState } from "react";
+import { FAMILIES, SELECTOR_LIST, type Family } from "@/lib/selectors";
+import { SelectorIcon } from "@/components/selector-icon";
+import { StartChoosingButton } from "../start-choosing-button";
+
+/**
+ * "How are we picking tonight?": first the mood (leave it to chance, or decide together),
+ * then a game from that family.
+ */
+export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: number }) {
+  const [family, setFamily] = useState<Family | null>(null);
+
+  if (!family) {
+    return (
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {(Object.keys(FAMILIES) as Family[]).map((f) => (
+          <li key={f}>
+            <button
+              type="button"
+              onClick={() => setFamily(f)}
+              className="card flex h-full w-full flex-col items-start gap-2 p-5 text-left transition hover:border-gold/60 hover:bg-surface-2/60"
+            >
+              <span aria-hidden className="text-4xl">
+                {FAMILIES[f].icon}
+              </span>
+              <span className="font-display text-3xl leading-none tracking-wide">
+                {FAMILIES[f].name}
+              </span>
+              <span className="text-sm text-muted">{FAMILIES[f].blurb}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  const games = SELECTOR_LIST.filter((s) => s.family === family);
+  return (
+    <div className="mt-6 space-y-4">
+      <button
+        type="button"
+        onClick={() => setFamily(null)}
+        className="group inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+      >
+        <span aria-hidden className="transition group-hover:-translate-x-0.5">
+          ←
+        </span>
+        {FAMILIES[family].icon} {FAMILIES[family].name}
+      </button>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {games.map((g) => (
+          <li key={g.id} className="card flex flex-col gap-3 p-5">
+            <div className="flex items-center gap-3">
+              <SelectorIcon id={g.id} className="size-9 text-gold" />
+              <div>
+                <p className="font-display text-3xl leading-none tracking-wide">{g.name}</p>
+                <p className="text-xs text-muted">{g.bestFor}</p>
+              </div>
+            </div>
+            <p className="text-sm text-muted">{g.blurb}</p>
+            <StartChoosingButton
+              cycleId={cycleId}
+              selector={g.id}
+              confirm={false}
+              disabled={nominees < 2}
+              wrapperClassName="mt-auto flex flex-col items-stretch"
+              className="btn-primary inline-flex items-center justify-center gap-2"
+            >
+              Play {g.name} →
+            </StartChoosingButton>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

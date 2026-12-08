@@ -5,7 +5,7 @@ import type { Membership } from "@/lib/group";
 import { getActiveCycle, getNominees } from "@/lib/cycles";
 import { nightTitle } from "@/lib/night-dates";
 import { posterUrl } from "@/lib/tmdb-images";
-import { WheelIcon } from "@/components/wheel-icon";
+import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
 
 /** Poster tiles in the row; when there are more, the last tile becomes "+N". */
@@ -59,7 +59,7 @@ export async function NextNightCard({ membership }: { membership: Membership }) 
         href: selector.href,
         label: (
           <>
-            {selector.id === "wheel" && <WheelIcon />} {selector.goLabel}
+            <SelectorIcon id={selector.id} /> {selector.goLabel}
           </>
         ),
       };

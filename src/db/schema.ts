@@ -194,6 +194,34 @@ export const spins = pgTable("spins", {
   createdAt: createdAt(),
 });
 
+/**
+ * Head to head: one row per matchup in the bracket. Round 1 is created when the selector
+ * starts; a free pass is a round-1 row with no movie B, decided on creation. Each later
+ * matchup is created once both matchups feeding it are decided: slot k of round r + 1 is
+ * the winners of slots 2k and 2k + 1 of round r.
+ */
+export const matchups = pgTable(
+  "matchups",
+  {
+    id: id(),
+    cycleId: integer()
+      .notNull()
+      .references(() => cycles.id, { onDelete: "cascade" }),
+    round: integer().notNull(),
+    slot: integer().notNull(),
+    movieAId: integer()
+      .notNull()
+      .references(() => movies.id),
+    /** Null for a free pass */
+    movieBId: integer().references(() => movies.id),
+    winnerMovieId: integer().references(() => movies.id),
+    decidedBy: integer().references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.cycleId, t.round, t.slot)],
+);
+
 // ── Watching ───────────────────────────────────────────────────────────────
 
 export const reviews = pgTable(

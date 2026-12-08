@@ -14,8 +14,13 @@ export function StartChoosingButton({
   selector,
   className,
   disabled,
+  confirm = "Close nominations? Resetting the round reopens them.",
+  wrapperClassName = "inline-flex flex-1 flex-col items-stretch sm:flex-none",
   children,
 }: {
+  /** Asked first; false to skip (when the page already says nominations will close) */
+  confirm?: string | false;
+  wrapperClassName?: string;
   cycleId: number;
   selector: SelectorId;
   className?: string;
@@ -26,13 +31,13 @@ export function StartChoosingButton({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <span className="inline-flex flex-1 flex-col items-stretch sm:flex-none">
+    <span className={wrapperClassName}>
       <button
         type="button"
         className={className}
         disabled={disabled || pending}
         onClick={() => {
-          if (!window.confirm("Close nominations? Resetting the round reopens them.")) return;
+          if (confirm && !window.confirm(confirm)) return;
           setError(null);
           start(async () => {
             const out = await startChoosing(cycleId, selector);

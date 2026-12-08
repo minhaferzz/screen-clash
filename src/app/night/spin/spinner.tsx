@@ -9,13 +9,8 @@ import { posterUrl } from "@/lib/tmdb-images";
 import { Wheel } from "./wheel";
 import { Countdown, FaceOff, MarqueeRing, Objection, WinnerReveal, type StageMovie } from "./stage";
 import { sfx, unlockAudio } from "./sfx";
-import {
-  TIMING,
-  effectiveIntensity,
-  updateShowSettings,
-  useShowSettings,
-  type Intensity,
-} from "./show-settings";
+import { ShowSettingsCard } from "./show-settings-card";
+import { TIMING, effectiveIntensity, useShowSettings } from "./show-settings";
 import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
 
 type WheelMovie = StageMovie & { eliminatedRound: number | null };
@@ -106,12 +101,6 @@ const BANNER_LINGER_MS = 1400;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
 const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
-
-const INTENSITIES: { value: Intensity; label: string }[] = [
-  { value: "chill", label: "Chill" },
-  { value: "normal", label: "Normal" },
-  { value: "hollywood", label: "Hollywood" },
-];
 
 /**
  * The server decides each elimination; every connected screen receives the same event
@@ -432,7 +421,6 @@ export function Spinner({
   const onWheel = remaining.filter((m) => m.movieId !== lastEjected);
   const winner = !anim && onWheel.length === 1 && log.length > 0 ? onWheel[0] : null;
   const canSpin = !locked && !animating && !busy && onWheel.length >= 2;
-  const reduced = effectiveIntensity(settings) !== settings.intensity;
   // The server answers before the wheel stops: don't spoil the result in the log.
   const shownLog = anim ? log.filter((l) => l.round < anim.round) : log;
 
@@ -645,57 +633,7 @@ export function Spinner({
           </Link>
         </section>
 
-        {/* This viewer's own settings */}
-        <section className="card space-y-3 p-4">
-          <header className="flex items-baseline justify-between">
-            <h2 className="font-display text-xl tracking-wider text-gold">Your show</h2>
-            <span className="text-xs text-muted">Just for you</span>
-          </header>
-          <div
-            role="radiogroup"
-            aria-label="Intensity"
-            className="grid grid-cols-3 gap-1 rounded-lg bg-surface-2 p-1"
-          >
-            {INTENSITIES.map((o) => (
-              <button
-                key={o.value}
-                role="radio"
-                aria-checked={settings.intensity === o.value}
-                onClick={() => updateShowSettings({ intensity: o.value })}
-                className={`rounded-md py-1.5 text-xs transition ${
-                  settings.intensity === o.value
-                    ? "bg-gold font-semibold text-black"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          {reduced && (
-            <p className="text-xs text-muted">
-              Your device asks for reduced motion, so it&apos;s Chill.
-            </p>
-          )}
-          <Toggle
-            label="Sound"
-            on={!settings.muted}
-            onChange={(on) => {
-              unlockAudio();
-              updateShowSettings({ muted: !on });
-            }}
-          />
-          <Toggle
-            label="Violent exits"
-            hint={
-              settings.violence
-                ? "Cartoon gore and arcade finishers"
-                : "Swapped for family-friendly ones"
-            }
-            on={settings.violence}
-            onChange={(on) => updateShowSettings({ violence: on })}
-          />
-        </section>
+        <ShowSettingsCard violenceToggle />
       </aside>
 
       {overlay?.kind === "countdown" && <Countdown n={overlay.n} />}
@@ -712,40 +650,5 @@ export function Spinner({
         />
       )}
     </div>
-  );
-}
-
-/** A labelled on/off switch. */
-function Toggle({
-  label,
-  hint,
-  on,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className="flex w-full items-center justify-between gap-3 text-left"
-    >
-      <span>
-        <span className="block">{label}</span>
-        {hint && <span className="block text-xs text-muted">{hint}</span>}
-      </span>
-      <span
-        aria-hidden
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? "bg-gold" : "bg-surface-2 ring-1 ring-border"}`}
-      >
-        <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full shadow transition-all ${on ? "left-[18px] bg-black" : "left-0.5 bg-muted"}`}
-        />
-      </span>
-    </button>
   );
 }
