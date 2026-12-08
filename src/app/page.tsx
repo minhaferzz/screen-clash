@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, getMembership } from "@/lib/group";
@@ -49,7 +49,7 @@ export default async function Home() {
       .from(schema.groupMembers)
       .innerJoin(schema.users, eq(schema.users.id, schema.groupMembers.userId))
       .where(eq(schema.groupMembers.groupId, group.id))
-      .orderBy(asc(schema.groupMembers.joinedAt)),
+      .orderBy(asc(sql`lower(${schema.users.name})`), asc(schema.users.id)),
     db
       .select({
         id: schema.movies.id,
