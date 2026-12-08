@@ -3,9 +3,22 @@ import Link from "next/link";
 export type Bar = { label: string; value: number; href?: string; hint?: string };
 
 /** Ranked horizontal bars, one series: thin marks, value at the tip, hover for detail. */
-export function BarList({ bars, unit }: { bars: Bar[]; unit?: [string, string] }) {
+export function BarList({
+  bars,
+  unit,
+  max: fullScale,
+  digits = 0,
+}: {
+  bars: Bar[];
+  unit?: [string, string];
+  /** The value a full-width bar stands for, e.g. 10 for scores; default the biggest bar */
+  max?: number;
+  /** Decimal places to show */
+  digits?: number;
+}) {
   if (bars.length === 0) return <p className="text-sm text-muted">Not enough data yet.</p>;
-  const max = Math.max(...bars.map((b) => b.value));
+  const max = fullScale ?? Math.max(...bars.map((b) => b.value));
+  const show = (v: number) => v.toFixed(digits);
   const word = (v: number) => (unit ? ` ${v === 1 ? unit[0] : unit[1]}` : "");
 
   return (
@@ -33,10 +46,10 @@ export function BarList({ bars, unit }: { bars: Bar[]; unit?: [string, string] }
                   style={{ width: `${Math.max(2, (b.value / max) * 100)}%` }}
                 />
               </span>
-              <span className="w-8 tabular-nums text-muted">{b.value}</span>
+              <span className="w-8 tabular-nums text-muted">{show(b.value)}</span>
             </span>
             <span className="pointer-events-none absolute -top-8 left-1/3 z-10 hidden w-max rounded-md border border-border bg-surface-2 px-2 py-1 text-xs shadow-xl group-hover:block">
-              {b.label}: {b.value}
+              {b.label}: {show(b.value)}
               {word(b.value)}
               {b.hint && ` · ${b.hint}`}
             </span>

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { SELECTORS, isSelectorId, type Family, type SelectorId } from "./selectors";
 
 const { cycles, movies, nominations, reviews, attendance, users, groupMembers, spins } = schema;
 
@@ -49,6 +50,12 @@ export type MemberStat = {
 
 export type Pair = { a: number; b: number; diff: number; n: number };
 
+/** The average group score of some nights, and how many nights that is. */
+export type ScoreGroup = { avg: number | null; nights: number };
+
+/** How a night's movie was chosen, for luck vs. choice. */
+export type PickedHow = Family | "overruled" | "justPicked";
+
 export type Stats = {
   years: string[];
   nights: Night[];
@@ -62,6 +69,11 @@ export type Stats = {
   directors: { id: number; name: string; value: number }[];
   members: MemberStat[];
   pairs: Pair[];
+  /** Luck vs. choice: how well-liked the movies are, by how they were chosen */
+  luck: {
+    how: Record<PickedHow, ScoreGroup>;
+    games: { id: SelectorId; name: string; avg: number; nights: number }[];
+  };
   spinner: {
     spins: number;
     undone: number;
@@ -98,6 +110,7 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
       status: cycles.status,
       suggested: cycles.suggestedMovieId,
       winner: cycles.winnerMovieId,
+      selector: cycles.selector,
     })
     .from(cycles)
     .where(eq(cycles.groupId, groupId));
@@ -304,14 +317,42 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
     }
   }
 
-  // ── Spinner ──
-  const real = spinRows.filter((s) => !s.undone);
+  // ── Luck vs. choice ──
   const nominatedIn = (c: (typeof inYear)[number]) =>
     nominationRows.some((n) => n.cycleId === c.id && n.movieId === c.winner);
-  const overrides = inYear.filter(
-    (c) =>
-      c.winner !== null && ((c.suggested !== null && c.suggested !== c.winner) || !nominatedIn(c)),
-  ).length;
+  const overruled = (c: (typeof inYear)[number]) =>
+    c.winner !== null && ((c.suggested !== null && c.suggested !== c.winner) || !nominatedIn(c));
+  const cycleById = new Map(inYear.map((c) => [c.id, c]));
+  const scored = nights.filter((n) => n.avg !== null);
+  const howOf = (n: Night): PickedHow => {
+    const c = cycleById.get(n.cycleId)!;
+    if (!isSelectorId(c.selector)) return "justPicked";
+    if (overruled(c)) return "overruled";
+    return SELECTORS[c.selector].family;
+  };
+  const group = (list: Night[]): ScoreGroup => ({
+    avg: mean(list.map((n) => n.avg!)),
+    nights: list.length,
+  });
+  const how = Object.fromEntries(
+    (["chance", "together", "overruled", "justPicked"] as PickedHow[]).map((h) => [
+      h,
+      group(scored.filter((n) => howOf(n) === h)),
+    ]),
+  ) as Record<PickedHow, ScoreGroup>;
+  const games = Object.values(SELECTORS)
+    .map((g) => {
+      const list = scored.filter(
+        (n) => howOf(n) !== "overruled" && cycleById.get(n.cycleId)!.selector === g.id,
+      );
+      return { id: g.id, name: g.name, ...group(list) };
+    })
+    .filter((g): g is typeof g & { avg: number } => g.avg !== null)
+    .sort((a, b) => b.avg - a.avg);
+
+  // ── Spinner ──
+  const real = spinRows.filter((s) => !s.undone);
+  const overrides = inYear.filter(overruled).length;
   const everWon = new Set(allCycles.map((c) => c.winner));
   const titles = new Map(nominationRows.map((n) => [n.movieId, n.title]));
   const neverPicked = top(
@@ -333,6 +374,7 @@ export async function getStats(groupId: number, viewerId: number, year?: string)
     directors: people("director"),
     members: memberStats,
     pairs,
+    luck: { how, games },
     spinner: {
       spins: real.length,
       undone: spinRows.length - real.length,

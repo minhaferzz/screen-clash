@@ -6,6 +6,7 @@ import { nightShort, nightTick } from "@/lib/night-dates";
 import { Nav } from "@/components/nav";
 import { BarList } from "./bar-list";
 import { RatingTimeline } from "./rating-timeline";
+import { LuckVsChoice } from "./luck-vs-choice";
 
 export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   const membership = await requireMember();
@@ -243,6 +244,13 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
           sub="Average gap between two people's scores on the nights they both rated. Brighter means closer."
         >
           <Compatibility members={s.members} pairs={s.pairs} />
+        </Section>
+
+        <Section
+          title="Luck vs. choice"
+          sub="The group's average score, by how the movie was picked."
+        >
+          <LuckVsChoice luck={s.luck} />
         </Section>
 
         <Section title="The wheel">
