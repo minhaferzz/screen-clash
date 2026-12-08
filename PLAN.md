@@ -86,23 +86,22 @@ A live **Stats** page (plus small stat callouts sprinkled elsewhere) that update
 Implementation: SQL views / aggregate queries over existing tables (no separate pipeline at this scale), charts with **Recharts**, cached and refreshed on writes.
 
 ### 8. Movie selectors — more ways to choose
-The wheel is one way to get from nominees to a pick. Each round can use a different **selector**, chosen when nominations close. Every selector is a live show, run together like the spinner: everyone watches the same thing on their own screen. Selectors where people choose (head to head, mystery pick) have **one person who drives** on the big screen while the room argues out loud; chance games (the wheel, the race, prize drop, hot potato) need no driver.
+The wheel is one way to get from nominees to a pick. Each round can use a different **selector**, chosen when nominations close. Every selector is a live show, run together like the spinner: everyone watches the same thing on their own screen. There's no driver or host: **anyone can press the buttons**, as anyone can spin the wheel now. In practice whoever has the remote runs it while the room argues out loud.
 
 **How selectors plug in (shared by all of them)**
 - Every selector does one job: turn the nominees into a **suggested pick**. Everything after that is shared: the lock-in page ("the selector suggests; you decide"), 🚨 OBJECTION, the winner reveal, the watch log and stats.
 - **Two families.** Selectors come in two kinds, matching the two moods of a movie night:
-  - 🎲 **Leave it to chance**: hands-off, luck decides, no driver. The wheel, the race, prize drop, hot potato.
-  - 🗳 **Decide together**: the room chooses, one person drives. Head to head, mystery pick.
+  - 🎲 **Leave it to chance**: hands-off, luck decides. The wheel, the race, prize drop, hot potato.
+  - 🗳 **Decide together**: the room chooses. Head to head, mystery pick.
 - **Picking one.** When nominations close, the first question is the mood: "How are we picking tonight? 🎲 Leave it to chance · 🗳 Decide together". Then choose a game from that family, or tap **Surprise me** to draw one at random **from that family** (so a quick-spin night never lands on a long bracket). A random draw gets its own little reveal. Each round stores its selector (and so its family).
 - Movies knocked out by any selector use the same "out in round N" mark the wheel uses, so This Round and the cards work unchanged.
 - The homepage's Next movie night card, This Round, and the "To the spinner" button point to the round's selector.
 - The server records every move (like it records spins) and broadcasts it over the existing per-round Socket.IO room, so every screen plays the same thing, a reload picks up where things are, and undo works.
 
-**The driver**
-- The selector's screen has an **I'll drive** button. Whoever taps it becomes the driver for that round; everyone sees "Devon is driving".
-- Only the driver's screen has the controls (start, next matchup, pick the winner, undo). Everyone else follows along.
-- Anyone can **take over** (with a confirm: "Devon is driving. Take over?"), and the driver can **hand it off**. If the driver's screen drops, anyone can take over.
-- The chance games have no driver: anyone can spin the wheel, as now, and the same goes for the race, prize drop and hot potato.
+**Anyone can press (no driver)**
+- Every screen has the controls (start, pick the winner, open a door, undo), like the spinner.
+- **First tap wins.** Each move names what it's for (this matchup, this door). The server takes the first one and ignores a second for something already decided; the other screens just update to show the result. A wrong tap is fixed with Undo.
+- Considered and dropped: a driver role (I'll drive, take over, hand off). It's extra steps and plumbing for a room that's all looking at one screen anyway. If it gets chaotic, it can be added later without changing anything else.
 
 **The selectors**
 
@@ -112,22 +111,22 @@ The wheel is one way to get from nominees to a pick. Each round can use a differ
 | 🎲 Chance | **The race** | Up to ~10 movies | Posters race in lanes; random bursts and stumbles; phones can cheer. |
 | 🎲 Chance | **Prize drop** | Up to ~10 movies | A token bounces down a peg board into movie slots. |
 | 🎲 Chance | **Hot potato** | Any size | A lit fuse jumps between posters; whichever it blows up on is out. |
-| 🗳 Together | **Head to head** | Any size | A bracket of matchups, two posters at a time; the room argues, the driver taps the winner. |
+| 🗳 Together | **Head to head** | Any size | A bracket of matchups, two posters at a time; the room argues, anyone taps the winner. |
 | 🗳 Together | **Mystery pick** | A few movies | Posters hidden behind numbered doors; the room calls a door blind. |
 
 **Head to head**
 1. **The bracket:** nominees are shuffled into pairs. With an odd number, or anything that isn't a power of two, some movies get a free pass into round 2 so the bracket evens out. 8 movies is 7 matchups; 16 is 15.
-2. **A matchup:** the two posters face off on screen (reusing the spinner's final-two VS look). The driver taps the winner; the loser goes out with a knockout exit and an "RIP" for whoever nominated it, like the spinner. The next matchup slides in.
-3. **Live votes (optional, per matchup):** the driver can open a matchup to a quick vote. Everyone's phone gets a "Vote now: Alien vs Heat" banner on whatever page it's on, opening two big posters to tap; changing your mind replaces your vote, and you can vote for your own nomination. Only the **driver** sees the tally ("Alien 4 · Heat 2"). Votes are advice: the driver still taps the winner whenever they like, and can overrule, break a tie, or move on before everyone's voted. No closing rules and no tracking who's in the room. If phones misbehave, the driver just taps.
+2. **A matchup:** the two posters face off on screen (reusing the spinner's final-two VS look). Anyone taps the winner; the loser goes out with a knockout exit and an "RIP" for whoever nominated it, like the spinner. The next matchup slides in.
+3. **Live votes (optional, per matchup):** anyone can open a matchup to a quick vote. Everyone's phone gets a "Vote now: Alien vs Heat" banner on whatever page it's on, opening two big posters to tap; changing your mind replaces your vote, and you can vote for your own nomination. Screens show how many have voted but **the tally stays hidden** until someone taps **Show votes** ("Alien 4 · Heat 2"), so nobody piles onto the leader. Votes are advice: anyone can then tap the winner, overrule, break a tie, or move on before everyone's voted. No closing rules and no tracking who's in the room. If phones misbehave, just tap the winner.
 4. **The final:** the last matchup gets the full face-off treatment, then the usual winner reveal and lock-in.
 5. Undo steps back one matchup; the bracket view shows how each movie got through.
 
 **Mystery pick**
-- The nominees shuffle behind numbered doors on screen. The driver opens the door the room calls (or a random member gets to call it). Optionally open doors one at a time, game-show style, knocking each one out, until the last door is the pick.
+- The nominees shuffle behind numbered doors on screen. Anyone opens the door the room calls (or a random member gets to call it). Optionally open doors one at a time, game-show style, knocking each one out, until the last door is the pick.
 - Mostly a reveal animation on top of the room's blind choice; the cheapest selector to build.
 
 **Chance games: the race, prize drop and hot potato**
-Spinners in a different form: hands-off, and luck decides. They share the wheel's machinery: the **server decides each result** and broadcasts it, every screen plays the same animation, results are stored like spins (knocked-out movie + animation variant) so undo and re-run work, and the loser gets a knockout exit, an "RIP" for its nominator and sound. Like the wheel, **anyone can run them**; no driver needed. Each respects the intensity settings, mute, skip and reduced motion.
+Spinners in a different form: hands-off, and luck decides. They share the wheel's machinery: the **server decides each result** and broadcasts it, every screen plays the same animation, results are stored like spins (knocked-out movie + animation variant) so undo and re-run work, and the loser gets a knockout exit, an "RIP" for its nominator and sound. Like the wheel, **anyone can run them**. Each respects the intensity settings, mute, skip and reduced motion.
 
 - **The race**
   - Posters line up in lanes and race to a finish line, with random bursts of speed, stumbles, a lead that changes hands and a photo finish. The server decides the finishing order up front; the animation tells that story.
@@ -145,7 +144,7 @@ Spinners in a different form: hands-off, and luck decides. They share the wheel'
 
 **Later:** a "luck vs. choice" stat on the Stats page, comparing how chance picks and room picks score (e.g. "Chance picks average 7.2, room picks 6.8").
 
-**Not doing:** voting from anywhere over several days, a veto round (players taking turns striking movies) and ranked-choice voting. All were considered; driver mode keeps every selector a live show and avoids deadlines, reminders and waiting on slow voters.
+**Not doing:** voting from anywhere over several days, a veto round (players taking turns striking movies) and ranked-choice voting. All were considered; keeping every selector a live show in the room and avoids deadlines, reminders and waiting on slow voters.
 
 ## Data model (sketch)
 ```
@@ -155,11 +154,11 @@ movies(id, tmdb_id, title, year, poster_path, runtime, genres, cached_json)
 people(id, tmdb_id, name, gender, profile_path)
 movie_credits(movie_id, person_id, role, character, order)
 cycles(id, group_id, status, suggested_movie_id, winner_movie_id, override_reason, watch_date)  -- one open round per group; watch_date names the night
-  -- planned: + selector, driver_user_id; status "spinning" becomes "choosing"
+  -- planned: + selector; status "spinning" becomes "choosing"
 nominations(id, cycle_id, movie_id, user_id, eliminated_round)
 spins(id, cycle_id, round, eliminated_movie_id, animation_variant, undone, created_at)
 -- planned, for selectors:
-matchups(id, cycle_id, round, slot, movie_a_id, movie_b_id, winner_movie_id, undone)   -- head-to-head bracket
+matchups(id, cycle_id, round, slot, movie_a_id, movie_b_id, winner_movie_id, votes_shown, undone)   -- head-to-head bracket
 matchup_votes(matchup_id, user_id, movie_id)                                           -- live votes, one per person per matchup
 reviews(id, movie_id, cycle_id, user_id, rating, notes, fav_person_id, fav_quote)
 attendance(cycle_id, user_id, present)   -- needed for attendance stats
@@ -186,9 +185,9 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
    - ✅ 2b: the show — countdown, marquee bulbs, ticking pointer, motion blur, fake-outs, 18 knockout exits (one file each in `spin/exits/`) with RIP shout-outs — 11 family-friendly (incl. video game ones: game over, shot down, glitch, bricks) and 7 cartoon-violent behind a per-viewer “Violent exits” switch (sniped, guillotine, dynamite, plus arcade finishers with health bar → FINISH IT! → K.O.), final-two face-off, drumroll + curtains + popcorn winner reveal, OBJECTION → VETOED → overrule reveal, synthesized sound, per-viewer intensity/mute, skip, reduced motion.
      - Not yet: trailer behind the winner's poster, envelope, replays (spins already store their variant).
    - 2c: **movie selectors** (see feature 8), in this order:
-     1. Groundwork: a selector per round, the two families, the "How are we picking tonight?" picker with Surprise me per family, the "choosing" status, the driver (I'll drive, take over, hand off), links and the homepage card follow the round's selector.
-     2. **Head to head** with the driver tapping winners: bracket with free passes, matchup face-offs, knockout exits, undo, bracket view, final and reveal.
-     3. **Live votes** for head to head: the "Vote now" banner on every page, the phone voting screen, the tally on the driver's screen.
+     1. Groundwork (small): a `selector` on each round (the wheel for now), the "choosing" status replacing "spinning", and an explicit **close nominations** moment instead of the first spin closing them silently (undo back to the start reopens them). Links and the homepage card follow the round's selector.
+     2. **Head to head**, first tap wins: bracket with free passes, matchup face-offs, knockout exits, undo, bracket view, final and reveal. With two games to choose from, add the "How are we picking tonight?" picker: the two families and Surprise me per family.
+     3. **Live votes** for head to head: the "Vote now" banner on every page, the phone voting screen, the hidden tally and Show votes.
      4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
      5. **Chance games**: generalise the wheel's server-decided rounds and exits so other animations can use them, then **hot potato** (simplest), **prize drop**, and **the race** (cheering last, once the live-vote phone screen exists).
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
