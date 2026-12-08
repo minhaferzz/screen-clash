@@ -8,7 +8,7 @@ export type Family = "chance" | "together";
 
 export const FAMILIES: Record<Family, { icon: string; name: string; blurb: string }> = {
   chance: { icon: "🎲", name: "Leave it to chance", blurb: "Hands off. Luck decides." },
-  together: { icon: "🗳", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
+  together: { icon: "🤝", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
 };
 
 export function isFamily(v: unknown): v is Family {

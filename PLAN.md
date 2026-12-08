@@ -92,8 +92,8 @@ The wheel is one way to get from nominees to a pick. Each round can use a differ
 - Every selector does one job: turn the nominees into a **suggested pick**. Everything after that is shared: the lock-in page ("the selector suggests; you decide"), 🚨 OBJECTION, the winner reveal, the watch log and stats.
 - **Two families.** Selectors come in two kinds, matching the two moods of a movie night:
   - 🎲 **Leave it to chance**: hands-off, luck decides. The wheel, the race, prize drop, hot potato.
-  - 🗳 **Decide together**: the group chooses. Head to head, mystery pick.
-- **Picking one.** When nominations close, the first question is the mood: "How are we picking tonight? 🎲 Leave it to chance · 🗳 Decide together". Then choose a game from that family, or tap **Surprise me** to draw one at random **from that family** (so a quick-spin night never lands on a long bracket). A random draw gets its own little reveal. Each round stores its selector (and so its family).
+  - 🤝 **Decide together**: the group chooses. Head to head, mystery pick.
+- **Picking one.** When nominations close, the first question is the mood: "How are we picking tonight? 🎲 Leave it to chance · 🤝 Decide together". Then choose a game from that family, or tap **Surprise me** to draw one at random **from that family** (so a quick-spin night never lands on a long bracket). A random draw gets its own little reveal. Each round stores its selector (and so its family).
 - Movies knocked out by any selector use the same "out in round N" mark the wheel uses, so This Round and the cards work unchanged.
 - The homepage's Next movie night card, This Round, and the "To the spinner" button point to the round's selector.
 - The server records every move (like it records spins) and broadcasts it over the existing per-round Socket.IO room, so every screen plays the same thing, a reload picks up where things are, and undo works.
@@ -112,8 +112,8 @@ The wheel is one way to get from nominees to a pick. Each round can use a differ
 | 🎲 Chance | **The Race** | Up to ~10 movies | Posters race in lanes; random bursts and stumbles; everyone can cheer. |
 | 🎲 Chance | **Prize Drop** | Up to ~10 movies | A token bounces down a peg board into movie slots. |
 | 🎲 Chance | **Hot Potato** | Any size | A lit fuse jumps between posters; whichever it blows up on is out. |
-| 🗳 Together | **Head to Head** | Any size | A bracket of matchups, two posters at a time; everyone votes and argues on the call, anyone taps the winner. |
-| 🗳 Together | **Mystery Pick** | A few movies | Posters hidden behind numbered doors; the group calls a door blind. |
+| 🤝 Together | **Head to Head** | Any size | A bracket of matchups, two posters at a time; everyone votes and argues on the call, anyone taps the winner. |
+| 🤝 Together | **Mystery Pick** | A few movies | Posters hidden behind numbered doors; the group calls a door blind. |
 
 **Head to head**
 1. **The bracket:** nominees are shuffled into pairs. With an odd number, or anything that isn't a power of two, some movies get a free pass into round 2 so the bracket evens out. 8 movies is 7 matchups; 16 is 15.
