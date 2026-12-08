@@ -48,7 +48,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
             style={{ backgroundImage: `url(${backdrop})` }}
           />
         )}
-        <main className="mx-auto w-full max-w-5xl space-y-10 px-6 py-10">
+        <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
           <BackLink href="/history">Watch log</BackLink>
 
           <header className="flex flex-col gap-6 sm:flex-row">
@@ -56,14 +56,14 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
             <img
               src={posterUrl(movie.posterPath, "w342") ?? "/poster-missing.svg"}
               alt=""
-              className="aspect-[2/3] w-44 shrink-0 self-start rounded-xl object-cover shadow-2xl shadow-black"
+              className="aspect-[2/3] w-32 shrink-0 sm:w-44 self-start rounded-xl object-cover shadow-2xl shadow-black"
             />
             <div className="space-y-2">
               <p className="text-sm uppercase tracking-widest text-gold">
                 Movie night
                 {cycle.status === "scheduled" && " · coming up"}
               </p>
-              <h1 className="font-display text-6xl leading-none tracking-wide">
+              <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl lg:text-6xl">
                 <Link href={`/movies/${movie.id}`} className="hover:underline">
                   {movie.title}
                 </Link>{" "}
@@ -80,7 +80,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
               )}
               {night.avgRating !== null ? (
                 <p className="pt-2">
-                  <span className="font-display text-5xl text-gold">
+                  <span className="font-display text-4xl text-gold sm:text-5xl">
                     {night.avgRating.toFixed(1)}
                   </span>
                   <span className="text-muted"> / 10 group average</span>
@@ -99,7 +99,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
           <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
             <div className="space-y-8">
               <section className="card p-5">
-                <h2 className="font-display text-3xl tracking-wide text-gold">
+                <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">
                   {night.mine?.rating != null ? "Your review" : "Rate it"}
                 </h2>
                 {night.myAttendance === false ? (
@@ -133,7 +133,9 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
               </section>
 
               <section>
-                <h2 className="font-display text-3xl tracking-wide text-gold">The group says</h2>
+                <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">
+                  The group says
+                </h2>
                 {night.othersHidden ? (
                   <div className="card mt-3 p-5 text-muted">
                     🔒{" "}
@@ -162,7 +164,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
                         <div className="flex items-baseline justify-between">
                           <p className="font-semibold">{r.name}</p>
                           {r.rating !== null && (
-                            <p className="font-display text-3xl text-gold">
+                            <p className="font-display text-2xl text-gold sm:text-3xl">
                               {r.rating}
                               <span className="text-base text-muted">/10</span>
                             </p>

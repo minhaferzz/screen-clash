@@ -11,6 +11,7 @@ import { NightDate } from "./night-date";
 import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
 import { markWatched, nominate, unlock, withdrawNomination } from "./actions";
+import { WheelIcon } from "@/components/wheel-icon";
 
 type Nominee = Awaited<ReturnType<typeof getNominees>>[number];
 
@@ -69,8 +70,12 @@ export default async function NightPage() {
                   Lock it in →
                 </Link>
               ) : (
-                <Link href="/night/spin" className="btn-primary flex-1 sm:flex-none">
-                  🎡 {cycle.status === "spinning" ? "Back to the spinner" : "To the spinner"}
+                <Link
+                  href="/night/spin"
+                  className="btn-primary inline-flex flex-1 items-center justify-center gap-2 sm:flex-none"
+                >
+                  <WheelIcon />{" "}
+                  {cycle.status === "spinning" ? "Back to the spinner" : "To the spinner"}
                 </Link>
               )}
             </div>
@@ -227,7 +232,7 @@ export default async function NightPage() {
 function SectionHeading({ title, aside }: { title: string; aside?: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <h2 className="font-display text-3xl tracking-wide text-gold">{title}</h2>
+      <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">{title}</h2>
       {aside}
     </div>
   );

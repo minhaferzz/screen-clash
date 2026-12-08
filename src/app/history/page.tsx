@@ -22,9 +22,11 @@ export default async function HistoryPage() {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-5xl space-y-12 px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10">
         <header>
-          <h1 className="font-display text-6xl tracking-wide">Watch log</h1>
+          <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
+            Watch log
+          </h1>
           <p className="text-muted">
             {watched.length} movie night{watched.length === 1 ? "" : "s"} so far.
           </p>
@@ -44,7 +46,7 @@ export default async function HistoryPage() {
             />
             <div>
               <p className="text-sm uppercase tracking-widest text-gold">Up next</p>
-              <p className="font-display text-4xl tracking-wide">{n.movie.title}</p>
+              <p className="font-display text-3xl tracking-wide sm:text-4xl">{n.movie.title}</p>
               <p className="text-sm text-muted">
                 {n.watchDate ? formatDate(n.watchDate) : "Date to be decided"}
                 {n.pickedBy ? ` · nominated by ${n.pickedBy}` : " · picked off the wheel"}
@@ -60,7 +62,7 @@ export default async function HistoryPage() {
         ) : (
           [...years].map(([year, list]) => (
             <section key={year}>
-              <h2 className="font-display text-3xl tracking-wide text-gold">{year}</h2>
+              <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">{year}</h2>
               <ul className="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4">
                 {list.map((n) => (
                   <li key={n.cycleId}>

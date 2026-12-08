@@ -24,16 +24,18 @@ export default async function MoviesPage() {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-5xl space-y-12 px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10">
         <section>
-          <h1 className="font-display text-5xl tracking-wide">Find a movie</h1>
+          <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
+            Find a movie
+          </h1>
           <div className="mt-4">
             <MovieSearch onPick={addMovie} pickLabel="Add to library" autoFocus />
           </div>
         </section>
 
         <section>
-          <h2 className="font-display text-3xl tracking-wide text-gold">
+          <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">
             Library ({library.length})
           </h2>
           {library.length === 0 ? (

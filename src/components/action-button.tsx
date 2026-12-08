@@ -7,19 +7,22 @@ export function ActionButton({
   action,
   children,
   className,
+  wrapperClassName = "inline-flex flex-col items-start",
   confirm,
   disabled,
 }: {
   action: () => Promise<{ error?: string } | void>;
   children: ReactNode;
   className?: string;
+  /** The span around the button and its error message. */
+  wrapperClassName?: string;
   confirm?: string;
   disabled?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <span className="inline-flex flex-col items-start">
+    <span className={wrapperClassName}>
       <button
         type="button"
         className={className}

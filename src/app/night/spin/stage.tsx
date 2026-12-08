@@ -198,7 +198,7 @@ export function WinnerReveal({
     return (
       <Overlay className="bg-black">
         <div className="spotlight-sweep absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(245,196,81,0.25),transparent_35%)]" />
-        <p className="relative font-display text-5xl tracking-widest text-foreground/90">
+        <p className="relative px-4 text-center font-display text-4xl tracking-widest text-foreground/90 sm:text-5xl">
           And the movie is…
         </p>
       </Overlay>
@@ -224,7 +224,7 @@ export function WinnerReveal({
           style={{ animationDelay: curtains ? "900ms" : "0ms" }}
         />
         <h2
-          className="winner-rise mt-5 font-display text-6xl leading-none tracking-wide sm:text-7xl"
+          className="winner-rise mt-5 font-display text-5xl leading-none tracking-wide sm:text-7xl"
           style={{ animationDelay: curtains ? "1100ms" : "150ms" }}
         >
           {movie.title} {movie.year && <span className="text-muted">{movie.year}</span>}
@@ -281,11 +281,11 @@ export function Objection({ movie }: { movie: StageMovie }) {
           movie={movie}
           className="aspect-[2/3] w-56 rounded-xl object-cover opacity-60 grayscale"
         />
-        <span className="slam-in absolute inset-x-[-30%] top-1/3 rounded-lg border-8 border-marquee bg-black/40 py-2 text-center font-display text-7xl tracking-widest text-marquee">
+        <span className="slam-in absolute inset-x-[-30%] top-1/3 rounded-lg border-8 border-marquee bg-black/40 py-2 text-center font-display text-5xl tracking-widest text-marquee sm:text-7xl">
           VETOED
         </span>
       </div>
-      <p className="absolute bottom-[12%] animate-pulse font-display text-5xl tracking-widest text-marquee">
+      <p className="absolute bottom-[12%] animate-pulse font-display text-3xl tracking-widest text-marquee sm:text-5xl">
         🚨 OBJECTION! 🚨
       </p>
     </Overlay>

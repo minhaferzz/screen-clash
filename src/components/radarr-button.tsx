@@ -1,31 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
-import type { QualityProfile, RadarrStatus } from "@/lib/radarr";
+import { useActionState, useEffect, useRef, useState } from "react";
+import type { QualityProfile } from "@/lib/radarr";
 import { sendToRadarr, type RadarrActionState } from "@/app/movies/actions";
 
-const LABELS: Record<RadarrStatus["state"], string | null> = {
-  off: null,
-  error: "Radarr unreachable",
-  missing: null,
-  unmonitored: "In Radarr (not monitored)",
-  wanted: "Wanted — waiting for a release",
-  downloading: "Downloading",
-  downloaded: "✓ On the server",
-};
-
+/**
+ * Ask Radarr for this movie: a small "Download ▾" button that drops down a menu of quality
+ * profiles. Picking one sends the request at that quality. With one profile or none there's
+ * nothing to choose, so the button sends it straight away.
+ * What Radarr already has (downloading, on the server…) is shown as a tag; see radarrTag.
+ */
 export function RadarrButton({
-  status,
   tmdbId,
   localId,
-  canRequest,
+  again,
   profiles,
   defaultProfileId,
 }: {
-  status: RadarrStatus;
   tmdbId: number;
   localId: number;
-  canRequest: boolean;
+  /** Radarr already has the movie but no file yet: search again rather than add it. */
+  again: boolean;
   profiles: QualityProfile[];
   defaultProfileId: number | null;
 }) {
@@ -33,58 +28,84 @@ export function RadarrButton({
     sendToRadarr.bind(null, tmdbId, localId),
     null,
   );
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLFormElement>(null);
 
-  if (status.state === "off") return null;
-
-  let label = LABELS[status.state];
-  if (status.state === "downloading" && status.progress !== null) {
-    label = `Downloading ${status.progress}%`;
+  // Close once a request comes back.
+  const [seen, setSeen] = useState(result);
+  if (result !== seen) {
+    setSeen(result);
+    setOpen(false);
   }
 
-  const buttonText = status.state === "missing" ? "⬇ Download" : "Search again";
-  const currentProfile = "profileId" in status ? status.profileId : defaultProfileId;
+  // Close on a click or tap outside, or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  // The usual choice first, the big 4K downloads last, the rest in Radarr's order.
+  const rank = (p: QualityProfile) =>
+    p.id === defaultProfileId ? 0 : /ultra|2160|4k|uhd/i.test(p.name) ? 2 : 1;
+  const ordered = [...profiles].sort((a, b) => rank(a) - rank(b));
+  const only = ordered.length <= 1 ? ordered[0] : undefined;
+  const menu = ordered.length > 1;
+  const label = again ? "Search again" : "Download";
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-3">
-        {label && (
-          <span
-            className={`inline-flex min-h-[42px] items-center text-sm ${status.state === "downloaded" ? "text-gold" : "text-muted"}`}
-            title={status.state === "error" ? status.message : undefined}
+      <form ref={root} action={action} className="relative">
+        <button
+          type={menu ? "button" : "submit"}
+          name={only ? "profileId" : undefined}
+          value={only?.id}
+          onClick={menu ? () => setOpen((o) => !o) : undefined}
+          disabled={pending}
+          aria-haspopup={menu ? "menu" : undefined}
+          aria-expanded={menu ? open : undefined}
+          className="btn-ghost px-3 py-1.5 text-sm whitespace-nowrap"
+        >
+          <span aria-hidden>⬇</span> {pending ? "Sending…" : label}
+          {menu && (
+            <span aria-hidden className={`text-muted transition ${open ? "rotate-180" : ""}`}>
+              ▾
+            </span>
+          )}
+        </button>
+
+        {open && (
+          <div
+            role="menu"
+            aria-label={`${label} in which quality?`}
+            className="absolute left-0 top-full z-20 mt-1 min-w-48 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-2xl shadow-black/60"
           >
-            {label}
-          </span>
-        )}
-        {canRequest && (
-          <form
-            action={action}
-            className="inline-flex items-stretch overflow-hidden rounded-lg border border-border transition focus-within:border-muted"
-          >
-            <button
-              className="inline-flex items-center gap-2 px-4 py-2 text-foreground transition hover:bg-surface-2 disabled:opacity-50"
-              disabled={pending}
-            >
-              {pending ? "Sending…" : buttonText}
-            </button>
-            {profiles.length > 0 && (
-              <select
+            <p className="px-3 pb-1 pt-1.5 text-xs text-muted">{label} in</p>
+            {ordered.map((p, i) => (
+              <button
+                key={p.id}
+                role="menuitem"
                 name="profileId"
-                aria-label="Quality profile"
-                title="Quality profile"
-                defaultValue={currentProfile ?? undefined}
+                value={p.id}
                 disabled={pending}
-                className="select border-l border-border bg-transparent py-2 pl-3 text-sm text-muted outline-none transition hover:bg-surface-2 hover:text-foreground disabled:opacity-50 [&>option]:bg-surface [&>option]:text-foreground"
+                autoFocus={i === 0}
+                className="flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-sm whitespace-nowrap transition hover:bg-surface-2 focus:bg-surface-2 focus:outline-none disabled:opacity-50"
               >
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </form>
+                {p.name}
+                {p.id === defaultProfileId && <span className="text-xs text-gold">usual</span>}
+              </button>
+            ))}
+          </div>
         )}
-      </div>
+      </form>
       {result && (
         <p className={`text-xs ${result.ok ? "text-muted" : "text-red-400"}`}>{result.message}</p>
       )}

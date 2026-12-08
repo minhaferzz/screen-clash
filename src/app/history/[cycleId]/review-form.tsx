@@ -37,7 +37,7 @@ export function ReviewForm({
       <div>
         <div className="flex items-end justify-between">
           <span className="text-sm text-muted">Your score</span>
-          <span className="font-display text-4xl leading-none text-gold">
+          <span className="font-display text-3xl leading-none text-gold sm:text-4xl">
             {shown ?? "–"}
             <span className="text-lg text-muted">/10</span>
           </span>

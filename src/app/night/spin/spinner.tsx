@@ -519,7 +519,7 @@ export function Spinner({
             />
             <div>
               <p className="text-sm uppercase tracking-widest text-gold">The wheel has chosen</p>
-              <p className="font-display text-5xl tracking-wide">{winner.title}</p>
+              <p className="font-display text-4xl tracking-wide sm:text-5xl">{winner.title}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link href="/night/lock" className="btn-primary">
                   Lock it in →

@@ -33,10 +33,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-5xl space-y-12 px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-12 sm:px-6 sm:py-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-6xl tracking-wide">Stats</h1>
+            <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">Stats</h1>
             <p className="text-muted">
               {membership.group.name}, {year ?? "all time"}.
             </p>
@@ -292,7 +292,7 @@ function Section({
 }) {
   return (
     <section>
-      <h2 className="font-display text-3xl tracking-wide text-gold">{title}</h2>
+      <h2 className="font-display text-2xl tracking-wide text-gold sm:text-3xl">{title}</h2>
       {sub && <p className="text-sm text-muted">{sub}</p>}
       <div className="mt-4">{children}</div>
     </section>

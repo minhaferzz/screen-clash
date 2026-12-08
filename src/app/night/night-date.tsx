@@ -19,7 +19,7 @@ export function NightDate({ cycleId, date }: { cycleId: number; date: string | n
 
   return (
     <div>
-      <h1 className="font-display text-[2.6rem] leading-none tracking-wide sm:text-6xl">
+      <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
         {nightTitle(date)}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">

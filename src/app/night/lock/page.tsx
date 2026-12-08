@@ -16,7 +16,7 @@ export default async function LockPage({ searchParams }: PageProps<"/night/lock"
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-3xl px-6 py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
         <BackLink href="/night/spin">The Showdown</BackLink>
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
           Lock it in{" "}
@@ -26,7 +26,7 @@ export default async function LockPage({ searchParams }: PageProps<"/night/lock"
           </span>
         </h1>
         {objection && (
-          <p className="mt-4 rounded-lg border border-marquee/50 bg-marquee/10 px-4 py-3 font-display text-2xl tracking-wide text-marquee">
+          <p className="mt-4 rounded-lg border border-marquee/50 bg-marquee/10 px-4 py-3 font-display text-xl sm:text-2xl tracking-wide text-marquee">
             🚨 Objection sustained. The floor is open: pick anything.
           </p>
         )}

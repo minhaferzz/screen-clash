@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getGroup, getMembership } from "@/lib/group";
 import { Nav } from "@/components/nav";
 import { CopyButton } from "@/components/copy-button";
+import { SubmitButton } from "@/components/submit-button";
 import { createGroup, regenerateInvite, updateMyName, updateNominationCap } from "./actions";
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
@@ -17,8 +18,8 @@ export default async function Home() {
   if (!membership) {
     const group = await getGroup();
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-24 text-center">
-        <h1 className="font-display text-6xl tracking-wide text-gold">Movie Night</h1>
+      <main className="mx-auto w-full max-w-md px-4 py-16 text-center sm:px-6 sm:py-24">
+        <h1 className="font-display text-5xl tracking-wide text-gold sm:text-6xl">Movie Night</h1>
         {group ? (
           <p className="mt-6 text-muted">
             Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in the
@@ -65,9 +66,11 @@ export default async function Home() {
   return (
     <>
       <Nav membership={membership} />
-      <main className="mx-auto w-full max-w-5xl space-y-10 px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
         <section>
-          <h1 className="font-display text-5xl tracking-wide">Welcome, {user.name}</h1>
+          <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
+            Welcome, {user.name}
+          </h1>
           <p className="mt-1 text-muted">
             Nominate movies for the next movie night, then let the wheel decide.
           </p>
@@ -121,7 +124,7 @@ export default async function Home() {
               <label className="block text-sm text-muted">Your display name</label>
               <div className="flex gap-2">
                 <input name="name" defaultValue={user.name} className="input flex-1" />
-                <button className="btn-ghost">Save</button>
+                <SubmitButton>Save</SubmitButton>
               </div>
             </form>
 
@@ -131,7 +134,10 @@ export default async function Home() {
                   Nominations per member, per round
                 </label>
                 <div className="flex gap-2">
+                  {/* Keyed on the saved value: React resets the form after the action, and a
+                      <select> resets to the value it first mounted with, not the new one. */}
                   <select
+                    key={group.nominationCap}
                     id="cap"
                     name="cap"
                     defaultValue={group.nominationCap}
@@ -146,7 +152,7 @@ export default async function Home() {
                       </option>
                     ))}
                   </select>
-                  <button className="btn-ghost">Save</button>
+                  <SubmitButton>Save</SubmitButton>
                 </div>
                 <p className="text-xs text-muted">
                   Lowering it keeps nominations already made; people just can&apos;t add more.
@@ -167,9 +173,13 @@ export default async function Home() {
                   <CopyButton text={inviteUrl} />
                 </div>
                 <form action={regenerateInvite}>
-                  <button className="text-xs text-muted underline">
+                  <SubmitButton
+                    className="text-xs text-muted underline"
+                    pendingLabel="Resetting…"
+                    doneLabel="New link made ✓"
+                  >
                     Reset link (old one stops working)
-                  </button>
+                  </SubmitButton>
                 </form>
               </div>
             )}
