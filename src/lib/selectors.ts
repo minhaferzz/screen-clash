@@ -11,6 +11,10 @@ export const FAMILIES: Record<Family, { icon: string; name: string; blurb: strin
   together: { icon: "🗳", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
 };
 
+export function isFamily(v: unknown): v is Family {
+  return v === "chance" || v === "together";
+}
+
 export type SelectorId = "wheel" | "race" | "hotPotato" | "prizeDrop" | "headToHead" | "mystery";
 
 export type Selector = {
@@ -125,4 +129,9 @@ export function isSelectorId(v: unknown): v is SelectorId {
 /** The round's selector, or the wheel for rounds that never chose one. */
 export function selectorOf(cycle: { selector: string | null }): Selector {
   return isSelectorId(cycle.selector) ? SELECTORS[cycle.selector] : SELECTORS.wheel;
+}
+
+/** The games in a family that Surprise me may draw, given the group's exclusions. */
+export function surprisePool(family: Family, excluded: readonly string[]): Selector[] {
+  return SELECTOR_LIST.filter((s) => s.family === family && !excluded.includes(s.id));
 }

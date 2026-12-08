@@ -10,9 +10,10 @@ import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
 import {
   SELECTORS,
-  SELECTOR_LIST,
+  isFamily,
   isSelectorId,
   selectorOf,
+  surprisePool,
   type Family,
   type SelectorId,
 } from "@/lib/selectors";
@@ -183,8 +184,10 @@ export async function startSurprise(
   cycleId: number,
   family: Family,
 ): Promise<ActionResult & { href?: string; selector?: SelectorId }> {
-  const pool = SELECTOR_LIST.filter((s) => s.family === family);
-  if (!pool.length) return { error: "No games in that family" };
+  const { group } = await requireMember();
+  if (!isFamily(family)) return { error: "Unknown kind of game" };
+  const pool = surprisePool(family, group.surpriseExcluded);
+  if (!pool.length) return { error: "Surprise me has no games to draw from" };
   const selector = pool[randomInt(pool.length)].id;
   const out = await startChoosing(cycleId, selector);
   return out.error ? out : { ...out, selector };
@@ -194,11 +197,6 @@ export async function startSurprise(
 
 export type SpinResult = ActionResult & { event?: Extract<CycleEvent, { type: "spin" }> };
 
-/**
- * One knockout round of a chance game (the wheel, hot potato): the server picks which
- * nominee is out and every screen animates the same result. Rounds are stored as spins,
- * whichever game played them, so undo, re-spin and reset work for all of them.
- */
 /** A fair shuffle, using the server's crypto randomness. */
 function shuffle<T>(items: T[]): T[] {
   const out = [...items];
@@ -209,6 +207,11 @@ function shuffle<T>(items: T[]): T[] {
   return out;
 }
 
+/**
+ * One knockout round of a chance game (the wheel, the race, prize drop, hot potato): the server picks which
+ * nominee is out and every screen animates the same result. Rounds are stored as spins,
+ * whichever game played them, so undo, re-spin and reset work for all of them.
+ */
 export async function spin(cycleId: number): Promise<SpinResult> {
   const { user, group } = await requireMember();
 

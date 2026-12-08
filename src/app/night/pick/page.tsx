@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/group";
 import { getActiveCycle, getNominees } from "@/lib/cycles";
 import { nightTitle } from "@/lib/night-dates";
-import { selectorOf } from "@/lib/selectors";
+import { isFamily, selectorOf } from "@/lib/selectors";
 import { BackLink } from "@/components/back-link";
 import { Nav } from "@/components/nav";
 import { GamePicker } from "./game-picker";
@@ -29,7 +29,14 @@ export default async function PickPage() {
             ? "You need at least two nominees to play."
             : "Starting a game closes nominations; starting over reopens them."}
         </p>
-        <GamePicker cycleId={cycle.id} nominees={nominees.length} />
+        <GamePicker
+          cycleId={cycle.id}
+          nominees={nominees.length}
+          defaultFamily={
+            isFamily(membership.group.defaultFamily) ? membership.group.defaultFamily : null
+          }
+          surpriseExcluded={membership.group.surpriseExcluded}
+        />
       </main>
     </>
   );

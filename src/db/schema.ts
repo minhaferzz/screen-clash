@@ -33,6 +33,10 @@ export const groups = pgTable("groups", {
   inviteCode: text().notNull().unique(),
   /** Max nominations per member per round */
   nominationCap: integer().notNull().default(2),
+  /** The kind of game the picker opens on ("chance" or "together"); null asks each time */
+  defaultFamily: text(),
+  /** Games Surprise me won't draw. Stored as exclusions so new games are in by default. */
+  surpriseExcluded: text().array().notNull().default([]),
   createdAt: createdAt(),
 });
 

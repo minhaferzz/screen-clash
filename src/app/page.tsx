@@ -17,6 +17,7 @@ import {
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
 import { NextNightCard } from "./next-night-card";
+import { PickingSettings } from "./picking-settings";
 
 export default async function Home() {
   const user = await requireUser();
@@ -188,6 +189,13 @@ export default async function Home() {
                 Each member can nominate {group.nominationCap} movie
                 {group.nominationCap === 1 ? "" : "s"} per round.
               </p>
+            )}
+
+            {role === "admin" && (
+              <PickingSettings
+                defaultFamily={group.defaultFamily}
+                surpriseExcluded={group.surpriseExcluded}
+              />
             )}
 
             {inviteUrl && (

@@ -140,8 +140,8 @@ Spinners in a different form: hands-off, and luck decides. They share the wheel'
   - The nominees sit in a circle with a lit fuse that jumps randomly from poster to poster, ticking louder. When it blows, that movie is out. Each round the fuse gets shorter and the ticking faster, until one is left.
   - The server picks the loser and the fuse length; the client times the jumps to land there.
 
-**Settings (admin, on the home page)**
-- Default family for new rounds, and per family which selectors **Surprise me** can draw (all of them by default, the wheel included).
+**Settings (admin, on the home page)** ✅
+- Default family for new rounds ("Ask each time" by default; the picker opens on it, with a way back to the other), and per family which selectors **Surprise me** can draw (all of them by default, the wheel included; stored as exclusions so new games are in). Surprise me shows when a family has at least two to draw from.
 
 **Later:** a "luck vs. choice" stat on the Stats page, comparing how chance picks and group picks score (e.g. "Chance picks average 7.2, group picks 6.8").
 
@@ -191,7 +191,7 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
      ✅ 4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
      ✅ 5. **Chance games**: generalise the wheel's server-decided rounds and exits so other animations can use them, then **hot potato** (simplest), **prize drop**, and **the race** (cheering last, once live votes exist).
      - Built: six games (the wheel, the race, prize drop, hot potato, head to head, mystery pick), the picker with Surprise me, live votes. Each game has its own folder under `src/app/night/`; the pieces they share (house rules, knockout log, stage overlays, the play sequence, the mode picker, seeded randomness) are in `night/shared/`. Chance games store each knockout as a spin, and one big race stores a spin per loser, undone together.
-     - Not yet: cheering in the race (the server decides the order before the race starts, so cheers would need it decided at the finish instead); the admin settings (default family, which games Surprise me can draw); the "luck vs. choice" stat; the history page doesn't say which game picked the movie.
+     - Not yet: cheering in the race (the server decides the order before the race starts, so cheers would need it decided at the finish instead); the "luck vs. choice" stat; the history page doesn't say which game picked the movie.
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.

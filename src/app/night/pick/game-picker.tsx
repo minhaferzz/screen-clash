@@ -1,17 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { FAMILIES, SELECTOR_LIST, type Family } from "@/lib/selectors";
+import { FAMILIES, SELECTOR_LIST, surprisePool, type Family } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { StartChoosingButton } from "../start-choosing-button";
 import { SurpriseMe } from "./surprise-me";
 
 /**
  * "How are we picking tonight?": first the mood (leave it to chance, or decide together),
- * then a game from that family.
+ * then a game from that family. The group's admin can set which mood it opens on.
  */
-export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: number }) {
-  const [family, setFamily] = useState<Family | null>(null);
+export function GamePicker({
+  cycleId,
+  nominees,
+  defaultFamily,
+  surpriseExcluded,
+}: {
+  cycleId: number;
+  nominees: number;
+  defaultFamily: Family | null;
+  surpriseExcluded: string[];
+}) {
+  const [family, setFamily] = useState<Family | null>(defaultFamily);
 
   if (!family) {
     return (
@@ -38,6 +48,7 @@ export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: n
   }
 
   const games = SELECTOR_LIST.filter((s) => s.family === family);
+  const pool = surprisePool(family, surpriseExcluded);
   return (
     <div className="mt-6 space-y-4">
       <button
@@ -73,9 +84,9 @@ export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: n
             </StartChoosingButton>
           </li>
         ))}
-        {games.length > 1 && (
+        {pool.length > 1 && (
           <li className={games.length % 2 === 0 ? "sm:col-span-2" : ""}>
-            <SurpriseMe cycleId={cycleId} family={family} disabled={nominees < 2} />
+            <SurpriseMe cycleId={cycleId} pool={pool} family={family} disabled={nominees < 2} />
           </li>
         )}
       </ul>

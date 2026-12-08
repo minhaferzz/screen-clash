@@ -7,6 +7,7 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/group";
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
+import { SELECTOR_LIST, isFamily } from "@/lib/selectors";
 
 /** First person to arrive creates the group and becomes its admin. */
 export async function createGroup(formData: FormData) {
@@ -78,5 +79,23 @@ export async function updateGroupName(formData: FormData) {
     .slice(0, 60);
   if (!name) return;
   await db.update(schema.groups).set({ name }).where(eq(schema.groups.id, group.id));
+  revalidatePath("/", "layout");
+}
+
+/**
+ * Admin: how the group picks its movie. The kind of game the picker opens on, and which
+ * games Surprise me may draw (the form sends the ones that are ticked).
+ */
+export async function updatePickingSettings(formData: FormData) {
+  const { group } = await requireAdmin();
+  const family = formData.get("family");
+  const allowed = formData.getAll("surprise").map(String);
+  await db
+    .update(schema.groups)
+    .set({
+      defaultFamily: isFamily(family) ? family : null,
+      surpriseExcluded: SELECTOR_LIST.filter((s) => !allowed.includes(s.id)).map((s) => s.id),
+    })
+    .where(eq(schema.groups.id, group.id));
   revalidatePath("/", "layout");
 }

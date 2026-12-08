@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SELECTORS, SELECTOR_LIST, type Family, type SelectorId } from "@/lib/selectors";
+import { SELECTORS, type Family, type Selector, type SelectorId } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { startSurprise } from "../actions";
 
@@ -16,15 +16,18 @@ const LAND_MS = 1100;
  */
 export function SurpriseMe({
   cycleId,
+  pool,
   family,
   disabled,
 }: {
   cycleId: number;
+  /** The games it may draw */
+  pool: Selector[];
   family: Family;
   disabled: boolean;
 }) {
   const router = useRouter();
-  const games = SELECTOR_LIST.filter((s) => s.family === family);
+  const games = pool;
   const [rolling, setRolling] = useState<SelectorId | null>(null);
   const [landed, setLanded] = useState<SelectorId | null>(null);
   const [error, setError] = useState<string | null>(null);
