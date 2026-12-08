@@ -125,6 +125,7 @@ export default async function Home() {
           </div>
 
           <div className="card min-w-0 space-y-5 p-5">
+            <h2 className="font-display text-2xl tracking-wide text-gold">Settings</h2>
             <form action={updateMyName} className="space-y-2">
               <label className="block text-sm text-muted">Your display name</label>
               <div className="flex gap-2">
