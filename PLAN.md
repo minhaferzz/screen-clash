@@ -154,12 +154,11 @@ groups(id, name, invite_code)            group_members(group_id, user_id, role)
 movies(id, tmdb_id, title, year, poster_path, runtime, genres, cached_json)
 people(id, tmdb_id, name, gender, profile_path)
 movie_credits(movie_id, person_id, role, character, order)
-cycles(id, group_id, status, suggested_movie_id, winner_movie_id, override_reason, watch_date)  -- one open round per group; watch_date names the night
-  -- planned: + selector; status "spinning" becomes "choosing"
+cycles(id, group_id, status, selector, selector_mode, live_votes, suggested_movie_id, winner_movie_id, override_reason, watch_date)  -- one open round per group; watch_date names the night
 nominations(id, cycle_id, movie_id, user_id, eliminated_round)
 spins(id, cycle_id, round, eliminated_movie_id, animation_variant, undone, created_at)
--- planned, for selectors:
-matchups(id, cycle_id, round, slot, movie_a_id, movie_b_id, winner_movie_id, votes_shown, undone)   -- head-to-head bracket
+matchups(id, cycle_id, round, slot, movie_a_id, movie_b_id, winner_movie_id, decided_by, votes_shown)   -- head-to-head bracket
+doors(cycle_id, number, movie_id, opened_by, opened_at)   -- mystery pick
 matchup_votes(matchup_id, user_id, movie_id)                                           -- live votes, one per person per matchup
 reviews(id, movie_id, cycle_id, user_id, rating, notes, fav_person_id, fav_quote)
 attendance(cycle_id, user_id, present)   -- needed for attendance stats
@@ -185,12 +184,14 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
    - ✅ 2a: rounds (one per movie night), nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
    - ✅ 2b: the show — countdown, marquee bulbs, ticking pointer, motion blur, fake-outs, 18 knockout exits (one file each in `spin/exits/`) with RIP shout-outs — 11 family-friendly (incl. video game ones: game over, shot down, glitch, bricks) and 7 cartoon-violent behind a per-viewer “Violent exits” switch (sniped, guillotine, dynamite, plus arcade finishers with health bar → FINISH IT! → K.O.), final-two face-off, drumroll + curtains + popcorn winner reveal, OBJECTION → VETOED → overrule reveal, synthesized sound, per-viewer intensity/mute, skip, reduced motion.
      - Not yet: trailer behind the winner's poster, envelope, replays (spins already store their variant).
-   - 2c: **movie selectors** (see feature 8), in this order:
-     1. Groundwork (small): a `selector` on each round (the wheel for now), the "choosing" status replacing "spinning", and an explicit **close nominations** moment instead of the first spin closing them silently (undo back to the start reopens them). Links and the homepage card follow the round's selector.
-     2. **Head to head**, first tap wins: bracket with free passes, matchup face-offs, knockout exits, undo, bracket view, final and reveal. With two games to choose from, add the "How are we picking tonight?" picker: the two families and Surprise me per family.
-     3. **Live votes** for head to head: voting on the matchup screen (on by default), the "Vote now" banner on other pages, the hidden tally and Show votes.
-     4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
-     5. **Chance games**: generalise the wheel's server-decided rounds and exits so other animations can use them, then **hot potato** (simplest), **prize drop**, and **the race** (cheering last, once live votes exist).
+   - ✅ 2c: **movie selectors** (see feature 8), in this order:
+     ✅ 1. Groundwork (small): a `selector` on each round (the wheel for now), the "choosing" status replacing "spinning", and an explicit **close nominations** moment instead of the first spin closing them silently (undo back to the start reopens them). Links and the homepage card follow the round's selector.
+     ✅ 2. **Head to head**, first tap wins: bracket with free passes, matchup face-offs, knockout exits, undo, bracket view, final and reveal. With two games to choose from, add the "How are we picking tonight?" picker: the two families and Surprise me per family.
+     ✅ 3. **Live votes** for head to head: voting on the matchup screen (on by default), the "Vote now" banner on other pages, the hidden tally and Show votes.
+     ✅ 4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
+     ✅ 5. **Chance games**: generalise the wheel's server-decided rounds and exits so other animations can use them, then **hot potato** (simplest), **prize drop**, and **the race** (cheering last, once live votes exist).
+     - Built: six games (the wheel, the race, prize drop, hot potato, head to head, mystery pick), the picker with Surprise me, live votes. Each game has its own folder under `src/app/night/`; the pieces they share (house rules, knockout log, stage overlays, the play sequence, the mode picker, seeded randomness) are in `night/shared/`. Chance games store each knockout as a spin, and one big race stores a spin per loser, undone together.
+     - Not yet: cheering in the race (the server decides the order before the race starts, so cheers would need it decided at the finish instead); the admin settings (default family, which games Surprise me can draw); the "luck vs. choice" stat; the history page doesn't say which game picked the movie.
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.
