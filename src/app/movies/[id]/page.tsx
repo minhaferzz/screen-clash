@@ -5,7 +5,7 @@ import { requireMember } from "@/lib/group";
 import { backdropUrl, posterUrl, profileUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { refreshMovie } from "../actions";
-import { getRadarrStatus } from "@/lib/radarr";
+import { getQualityProfiles, getRadarrStatus } from "@/lib/radarr";
 import { RadarrButton } from "@/components/radarr-button";
 import { GroupBar } from "./group-bar";
 
@@ -34,6 +34,10 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
     .orderBy(asc(schema.movieCredits.order));
 
   const radarrStatus = await getRadarrStatus(movie.tmdbId);
+  const canRequest =
+    membership.role === "admin" &&
+    ["missing", "wanted", "unmonitored"].includes(radarrStatus.state);
+  const radarrProfiles = canRequest ? await getQualityProfiles().catch(() => null) : null;
 
   const cast = credits.filter((c) => c.role === "cast");
   const directors = credits.filter((c) => c.role === "director");
@@ -96,7 +100,9 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
                   status={radarrStatus}
                   tmdbId={movie.tmdbId}
                   localId={movie.id}
-                  canRequest={membership.role === "admin"}
+                  canRequest={canRequest}
+                  profiles={radarrProfiles?.profiles ?? []}
+                  defaultProfileId={radarrProfiles?.defaultId ?? null}
                 />
               </div>
             </div>

@@ -54,13 +54,18 @@ export type RadarrActionState = { ok: boolean; message: string } | null;
 export async function sendToRadarr(
   tmdbId: number,
   localId: number,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _prev: RadarrActionState,
+  form: FormData,
 ): Promise<RadarrActionState> {
   await requireAdmin();
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { ok: false, message: "Bad TMDB id" };
+  const rawProfile = form.get("profileId");
+  const profileId = rawProfile ? Number(rawProfile) : undefined;
+  if (profileId !== undefined && !Number.isInteger(profileId)) {
+    return { ok: false, message: "Bad quality profile" };
+  }
   try {
-    const result = await requestMovie(tmdbId);
+    const result = await requestMovie(tmdbId, profileId);
     revalidatePath(`/movies/${localId}`);
     return {
       ok: true,
