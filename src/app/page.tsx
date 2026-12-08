@@ -10,6 +10,7 @@ import { buildInviteUrl } from "@/lib/invite";
 import { NextNightCard } from "./next-night-card";
 import { getMemberStatus } from "@/lib/member-status";
 import { MembersCard } from "./members-card";
+import { HomeSearch } from "./home-search";
 
 export default async function Home() {
   const user = await requireUser();
@@ -75,9 +76,7 @@ export default async function Home() {
             <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
               Welcome, {user.name}
             </h1>
-            <Link href="/movies" className="btn-secondary">
-              Search movies
-            </Link>
+            <HomeSearch />
           </div>
           <NextNightCard membership={membership} />
         </section>

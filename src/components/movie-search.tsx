@@ -25,6 +25,7 @@ export function MovieSearch({
   disabled = false,
   placeholder = "Search TMDB… e.g. Heat, Paddington 2",
   autoFocus = false,
+  initialQuery = "",
 }: {
   onPick: (tmdbId: number, result: SearchResult) => Promise<PickOutcome> | PickOutcome;
   pickLabel?: string;
@@ -32,8 +33,10 @@ export function MovieSearch({
   disabled?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Start with this already searched (e.g. from the home page's search box) */
+  initialQuery?: string;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [picking, setPicking] = useState<number | null>(null);

@@ -7,8 +7,15 @@ import { Nav } from "@/components/nav";
 import { MovieSearch } from "@/components/movie-search";
 import { addMovie } from "./actions";
 
-export default async function MoviesPage() {
+export default async function MoviesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
   const membership = await requireMember();
+  // ?q= from the home page's search box: start with it searched.
+  const q = (await searchParams).q;
+  const initialQuery = (Array.isArray(q) ? q[0] : q)?.slice(0, 100) ?? "";
   const library = await db
     .select({
       id: schema.movies.id,
@@ -30,7 +37,14 @@ export default async function MoviesPage() {
             Find a movie
           </h1>
           <div className="mt-4">
-            <MovieSearch onPick={addMovie} pickLabel="Add to library" autoFocus />
+            <MovieSearch
+              // Keyed so a new search from the home page restarts it.
+              key={initialQuery}
+              onPick={addMovie}
+              pickLabel="Add to library"
+              autoFocus
+              initialQuery={initialQuery}
+            />
           </div>
         </section>
 
