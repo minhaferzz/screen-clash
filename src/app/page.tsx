@@ -196,7 +196,7 @@ export default async function Home() {
               <div className="space-y-2">
                 <label className="block text-sm text-muted">Invite link</label>
                 <div className="flex gap-2">
-                  <input readOnly value={inviteUrl} className="input flex-1 text-xs" />
+                  <input readOnly value={inviteUrl} className="input min-w-0 flex-1 text-xs" />
                   <CopyButton text={inviteUrl} />
                 </div>
                 <form action={regenerateInvite}>
