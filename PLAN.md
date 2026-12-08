@@ -109,11 +109,11 @@ The wheel is one way to get from nominees to a pick. Each round can use a differ
 | Family | Selector | Best for | How it works |
 |---|---|---|---|
 | 🎲 Chance | **The Showdown** (wheel) | Up to ~10 movies | What we have now: spin, knock out one movie per spin until one is left. |
-| 🎲 Chance | **The race** | Up to ~10 movies | Posters race in lanes; random bursts and stumbles; everyone can cheer. |
-| 🎲 Chance | **Prize drop** | Up to ~10 movies | A token bounces down a peg board into movie slots. |
-| 🎲 Chance | **Hot potato** | Any size | A lit fuse jumps between posters; whichever it blows up on is out. |
-| 🗳 Together | **Head to head** | Any size | A bracket of matchups, two posters at a time; everyone votes and argues on the call, anyone taps the winner. |
-| 🗳 Together | **Mystery pick** | A few movies | Posters hidden behind numbered doors; the group calls a door blind. |
+| 🎲 Chance | **The Race** | Up to ~10 movies | Posters race in lanes; random bursts and stumbles; everyone can cheer. |
+| 🎲 Chance | **Prize Drop** | Up to ~10 movies | A token bounces down a peg board into movie slots. |
+| 🎲 Chance | **Hot Potato** | Any size | A lit fuse jumps between posters; whichever it blows up on is out. |
+| 🗳 Together | **Head to Head** | Any size | A bracket of matchups, two posters at a time; everyone votes and argues on the call, anyone taps the winner. |
+| 🗳 Together | **Mystery Pick** | A few movies | Posters hidden behind numbered doors; the group calls a door blind. |
 
 **Head to head**
 1. **The bracket:** nominees are shuffled into pairs. With an odd number, or anything that isn't a power of two, some movies get a free pass into round 2 so the bracket evens out. 8 movies is 7 matchups; 16 is 15.

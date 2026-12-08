@@ -34,8 +34,8 @@ export type Selector = {
   pickBadge: string;
   /** In a sentence: "overrule the wheel" */
   noun: string;
-  /** How many nominees it suits */
-  bestFor: string;
+  /** Most nominees it plays well with (more still works, just crowded); null for any */
+  maxMovies: number | null;
 };
 
 export const SELECTORS: Record<SelectorId, Selector> = {
@@ -50,77 +50,100 @@ export const SELECTORS: Record<SelectorId, Selector> = {
     goLabel: "To the spinner",
     pickBadge: "Wheel's pick",
     noun: "the wheel",
-    bestFor: "Up to about 10 movies",
+    maxMovies: 10,
   },
   race: {
     id: "race",
     family: "chance",
-    name: "The race",
+    name: "The Race",
     blurb:
       "Posters race in lanes, with bursts of speed and stumbles. Last place is out, or race once and the winner takes it.",
     href: "/night/race",
-    running: "The race",
+    running: "The Race",
     chosen: "First past the post",
     goLabel: "To the track",
     pickBadge: "Race winner",
     noun: "the race",
-    bestFor: "Up to about 10 movies",
+    maxMovies: 10,
   },
   hotPotato: {
     id: "hotPotato",
     family: "chance",
-    name: "Hot potato",
+    name: "Hot Potato",
     blurb: "A lit fuse jumps from poster to poster. Whichever it blows up on is out.",
     href: "/night/potato",
-    running: "Hot potato",
+    running: "Hot Potato",
     chosen: "Last one standing",
     goLabel: "To the hot potato",
     pickBadge: "Survivor",
     noun: "the potato",
-    bestFor: "Any number of movies",
+    maxMovies: null,
   },
   prizeDrop: {
     id: "prizeDrop",
     family: "chance",
-    name: "Prize drop",
+    name: "Prize Drop",
     blurb: "A token bounces down a board of pegs. Whichever slot it lands in is out.",
     href: "/night/drop",
-    running: "Prize drop",
+    running: "Prize Drop",
     chosen: "The board has chosen",
     goLabel: "To the board",
     pickBadge: "Board's pick",
     noun: "the board",
-    bestFor: "Up to about 10 movies",
+    maxMovies: 10,
   },
   headToHead: {
     id: "headToHead",
     family: "together",
-    name: "Head to head",
+    name: "Head to Head",
     blurb: "A bracket of matchups, two posters at a time. Argue it out and tap the winner.",
     href: "/night/h2h",
-    running: "Head to head",
+    running: "Head to Head",
     chosen: "The bracket has chosen",
     goLabel: "To the bracket",
     pickBadge: "Bracket winner",
     noun: "the bracket",
-    bestFor: "Any number of movies",
+    maxMovies: null,
   },
   mystery: {
     id: "mystery",
     family: "together",
-    name: "Mystery pick",
+    name: "Mystery Pick",
     blurb: "Every movie hides behind a numbered door. Call a door blind and see what you got.",
     href: "/night/mystery",
-    running: "Mystery pick",
+    running: "Mystery Pick",
     chosen: "Behind the door",
     goLabel: "To the doors",
     pickBadge: "Behind the door",
     noun: "the doors",
-    bestFor: "A handful of movies",
+    maxMovies: 8,
   },
 };
 
 export const SELECTOR_LIST = Object.values(SELECTORS);
+
+/**
+ * How a game suits this many nominees, for its card: "Good for 5 movies", or a warning
+ * once there are more than it plays well with.
+ */
+export function fitFor(game: Selector, nominees: number): { text: string; crowded: boolean } {
+  if (nominees < 2) {
+    return {
+      text: game.maxMovies ? `Up to ${game.maxMovies} movies` : "Any number of movies",
+      crowded: false,
+    };
+  }
+  if (game.maxMovies && nominees > game.maxMovies) {
+    return { text: `Best with up to ${game.maxMovies} · ${nominees} nominated`, crowded: true };
+  }
+  return { text: `Good for ${nominees} movies`, crowded: false };
+}
+
+/** "The Showdown, The Race or Hot Potato" */
+export const gameNames = (games: Selector[], joiner: "or" | "and" = "and") =>
+  new Intl.ListFormat("en", { type: joiner === "or" ? "disjunction" : "conjunction" }).format(
+    games.map((g) => g.name),
+  );
 
 export function isSelectorId(v: unknown): v is SelectorId {
   return typeof v === "string" && v in SELECTORS;

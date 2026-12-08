@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SELECTORS, type Family, type Selector, type SelectorId } from "@/lib/selectors";
+import { SELECTORS, gameNames, type Family, type Selector, type SelectorId } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { startSurprise } from "../actions";
 
@@ -86,7 +86,7 @@ export function SurpriseMe({
             🎁
           </span>
           <p className="font-display text-3xl leading-none tracking-wide">Surprise me</p>
-          <p className="text-sm text-muted">Draw one of these {games.length} at random.</p>
+          <p className="text-sm text-muted">Draws {gameNames(games, "or")} at random.</p>
         </>
       )}
       <button

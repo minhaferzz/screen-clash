@@ -4,7 +4,7 @@ import { getActiveCycle, getNominees } from "@/lib/cycles";
 import { getDoors } from "@/lib/doors";
 import { isMysteryMode } from "@/lib/doors-shared";
 import { nightTitle } from "@/lib/night-dates";
-import { selectorOf } from "@/lib/selectors";
+import { SELECTORS, selectorOf } from "@/lib/selectors";
 import { BackLink } from "@/components/back-link";
 import { Nav } from "@/components/nav";
 import { MysteryPick } from "./mystery-pick";
@@ -27,7 +27,7 @@ export default async function MysteryPage() {
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <BackLink href="/night">This round</BackLink>
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
-          Mystery pick{" "}
+          {SELECTORS.mystery.name}{" "}
           <span className="block text-2xl text-muted sm:inline sm:text-5xl">
             <span className="hidden sm:inline">· </span>
             {nightTitle(cycle.watchDate)}

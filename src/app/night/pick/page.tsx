@@ -6,6 +6,7 @@ import { isFamily, selectorOf } from "@/lib/selectors";
 import { BackLink } from "@/components/back-link";
 import { Nav } from "@/components/nav";
 import { GamePicker } from "./game-picker";
+import { posterUrl } from "@/lib/tmdb-images";
 
 /** Closing nominations: choose how this round picks its movie. */
 export default async function PickPage() {
@@ -24,10 +25,29 @@ export default async function PickPage() {
           How are we picking tonight?
         </h1>
         <p className="mt-2 text-muted">
-          {nightTitle(cycle.watchDate)} · {nominees.length} nominated.{" "}
+          {nightTitle(cycle.watchDate)} · {nominees.length} nominated
+        </p>
+        {/* The lineup, to check it's complete before nominations close */}
+        {nominees.length > 0 && (
+          <ul className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {nominees.map((n) => (
+              <li key={n.nominationId} className="shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={posterUrl(n.posterPath, "w92") ?? "/poster-missing.svg"}
+                  alt={n.title}
+                  title={`${n.title} · ${n.nominatedBy}`}
+                  className="aspect-[2/3] w-11 rounded object-cover sm:w-12"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 flex items-start gap-2 text-sm text-muted">
+          <span aria-hidden>🔒</span>
           {nominees.length < 2
             ? "You need at least two nominees to play."
-            : "Starting a game closes nominations; starting over reopens them."}
+            : "Starting a game closes nominations. Starting over reopens them."}
         </p>
         <GamePicker
           cycleId={cycle.id}

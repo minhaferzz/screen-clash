@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { FAMILIES, SELECTOR_LIST, surprisePool, type Family } from "@/lib/selectors";
+import {
+  FAMILIES,
+  SELECTOR_LIST,
+  fitFor,
+  gameNames,
+  surprisePool,
+  type Family,
+} from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { StartChoosingButton } from "../start-choosing-button";
 import { SurpriseMe } from "./surprise-me";
@@ -40,6 +47,10 @@ export function GamePicker({
                 {FAMILIES[f].name}
               </span>
               <span className="text-sm text-muted">{FAMILIES[f].blurb}</span>
+              {/* What's behind this door, before you open it */}
+              <span className="mt-auto pt-2 text-xs text-muted/80">
+                {gameNames(SELECTOR_LIST.filter((g) => g.family === f))}
+              </span>
             </button>
           </li>
         ))}
@@ -75,28 +86,44 @@ export function GamePicker({
         ))}
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {games.map((g) => (
-          <li key={g.id} className="card flex flex-col gap-3 p-5">
-            <div className="flex items-center gap-3">
-              <SelectorIcon id={g.id} className="size-9 text-gold" />
-              <div>
-                <p className="font-display text-3xl leading-none tracking-wide">{g.name}</p>
-                <p className="text-xs text-muted">{g.bestFor}</p>
-              </div>
-            </div>
-            <p className="text-sm text-muted">{g.blurb}</p>
-            <StartChoosingButton
-              cycleId={cycleId}
-              selector={g.id}
-              confirm={false}
-              disabled={nominees < 2}
-              wrapperClassName="mt-auto flex flex-col items-stretch"
-              className="btn-primary inline-flex items-center justify-center gap-2"
-            >
-              Play {g.name} →
-            </StartChoosingButton>
-          </li>
-        ))}
+        {games.map((g) => {
+          const fit = fitFor(g, nominees);
+          return (
+            <li key={g.id}>
+              {/* The whole card starts the game; its "Play" is a label, not a second button. */}
+              <StartChoosingButton
+                cycleId={cycleId}
+                selector={g.id}
+                confirm={false}
+                disabled={nominees < 2}
+                wrapperClassName="flex h-full flex-col"
+                className={`group card flex h-full w-full flex-col gap-3 p-5 text-left transition hover:-translate-y-0.5 hover:border-gold/60 disabled:pointer-events-none disabled:opacity-50 ${
+                  fit.crowded ? "opacity-70 hover:opacity-100" : ""
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <SelectorIcon id={g.id} className="size-9 shrink-0 text-gold" />
+                  <span>
+                    <span className="block font-display text-3xl leading-none tracking-wide">
+                      {g.name}
+                    </span>
+                    <span
+                      className={`mt-1 inline-block text-xs ${
+                        fit.crowded ? "rounded bg-gold/10 px-1.5 py-0.5 text-gold" : "text-muted"
+                      }`}
+                    >
+                      {fit.text}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-sm text-muted">{g.blurb}</span>
+                <span className="btn-secondary mt-auto w-full group-hover:border-gold/50">
+                  Play {g.name} →
+                </span>
+              </StartChoosingButton>
+            </li>
+          );
+        })}
         {pool.length > 1 && (
           <li className={games.length % 2 === 0 ? "sm:col-span-2" : ""}>
             <SurpriseMe cycleId={cycleId} pool={pool} family={family} disabled={nominees < 2} />
