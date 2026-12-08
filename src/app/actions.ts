@@ -69,3 +69,14 @@ export async function updateNominationCap(formData: FormData) {
   await db.update(schema.groups).set({ nominationCap: cap }).where(eq(schema.groups.id, group.id));
   revalidatePath("/", "layout");
 }
+
+/** Admin: rename the group. Same 60-character limit as when it's created. */
+export async function updateGroupName(formData: FormData) {
+  const { group } = await requireAdmin();
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
+  if (!name) return;
+  await db.update(schema.groups).set({ name }).where(eq(schema.groups.id, group.id));
+  revalidatePath("/", "layout");
+}

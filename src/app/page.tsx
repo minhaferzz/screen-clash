@@ -7,7 +7,13 @@ import { getGroup, getMembership } from "@/lib/group";
 import { Nav } from "@/components/nav";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
-import { createGroup, regenerateInvite, updateMyName, updateNominationCap } from "./actions";
+import {
+  createGroup,
+  regenerateInvite,
+  updateGroupName,
+  updateMyName,
+  updateNominationCap,
+} from "./actions";
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { posterUrl } from "@/lib/tmdb-images";
 
@@ -127,6 +133,27 @@ export default async function Home() {
                 <SubmitButton>Save</SubmitButton>
               </div>
             </form>
+
+            {role === "admin" && (
+              <form action={updateGroupName} className="space-y-2">
+                <label htmlFor="group-name" className="block text-sm text-muted">
+                  Group name
+                </label>
+                <div className="flex gap-2">
+                  {/* Keyed on the saved name so the form's reset after saving shows it. */}
+                  <input
+                    key={group.name}
+                    id="group-name"
+                    name="name"
+                    required
+                    maxLength={60}
+                    defaultValue={group.name}
+                    className="input min-w-0 flex-1"
+                  />
+                  <SubmitButton>Save</SubmitButton>
+                </div>
+              </form>
+            )}
 
             {role === "admin" ? (
               <form action={updateNominationCap} className="space-y-2">
