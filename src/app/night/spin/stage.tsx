@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { backdropUrl, posterUrl } from "@/lib/tmdb-images";
+import { WinnerActions } from "../shared/winner-actions";
 
 export type StageMovie = {
   movieId: number;
@@ -237,27 +238,10 @@ export function WinnerReveal({
         </p>
         {(onLock || onObjection || onClose) && (
           <div
-            className="winner-rise mt-6 flex flex-wrap justify-center gap-3"
+            className="winner-rise mt-6"
             style={{ animationDelay: curtains ? "1500ms" : "400ms" }}
           >
-            {onLock && (
-              <button className="btn-primary px-6 py-3 text-lg" onClick={onLock}>
-                Lock it in →
-              </button>
-            )}
-            {onObjection && (
-              <button
-                className="btn-ghost border-marquee px-6 py-3 text-lg text-marquee hover:bg-marquee/10"
-                onClick={onObjection}
-              >
-                🚨 OBJECTION!
-              </button>
-            )}
-            {onClose && (
-              <button className="btn-ghost px-4 py-3" onClick={onClose}>
-                Close
-              </button>
-            )}
+            <WinnerActions size="lg" onLock={onLock} onObjection={onObjection} onClose={onClose} />
           </div>
         )}
       </div>

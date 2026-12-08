@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
-import { posterUrl } from "@/lib/tmdb-images";
 import { Wheel } from "./wheel";
 import { Countdown, FaceOff, MarqueeRing, Objection, WinnerReveal, type StageMovie } from "./stage";
 import { sfx, unlockAudio } from "./sfx";
 import { ShowSettingsCard } from "./show-settings-card";
 import { KnockoutLog } from "../shared/knockout-log";
+import { Champion } from "../shared/champion";
+import { PlayControl } from "../shared/play-control";
 import { TIMING, effectiveIntensity, useShowSettings } from "./show-settings";
 import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
 
@@ -499,44 +500,23 @@ export function Spinner({
         </div>
 
         {winner ? (
-          <div className="mt-10 flex items-center gap-5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={posterUrl(winner.posterPath, "w185") ?? "/poster-missing.svg"}
-              alt=""
-              className="aspect-[2/3] w-24 rounded-lg object-cover shadow-lg shadow-black"
+          <div className="mt-10">
+            <Champion
+              title="The wheel has chosen"
+              movie={winner}
+              onObjection={() => objection(winner)}
+              onReveal={() => setOverlay({ kind: "reveal", movie: winner, stage: "reveal" })}
             />
-            <div>
-              <p className="text-sm uppercase tracking-widest text-gold">The wheel has chosen</p>
-              <p className="font-display text-4xl tracking-wide sm:text-5xl">{winner.title}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Link href="/night/lock" className="btn-primary">
-                  Lock it in →
-                </Link>
-                <button
-                  className="btn-ghost border-marquee text-marquee hover:bg-marquee/10"
-                  onClick={() => objection(winner)}
-                >
-                  🚨 OBJECTION!
-                </button>
-              </div>
-            </div>
           </div>
-        ) : animating ? (
-          <button className="btn-ghost mt-10 px-6" onClick={skip}>
-            Skip to the result ⏭
-          </button>
         ) : (
-          <button
-            className="btn-primary mt-10 px-10 py-3 font-display text-3xl tracking-widest"
+          <PlayControl
+            playing={animating}
+            label="SPIN"
             disabled={!canSpin}
-            onClick={() => {
-              unlockAudio();
-              void act(() => spin(cycleId));
-            }}
-          >
-            SPIN
-          </button>
+            onPlay={() => void act(() => spin(cycleId))}
+            onSkip={skip}
+            className="mt-10"
+          />
         )}
 
         {error && <p className="mt-3 text-sm text-marquee">{error}</p>}

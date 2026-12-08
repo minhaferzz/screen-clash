@@ -13,6 +13,7 @@ import { ChanceAside } from "../shared/chance-aside";
 import { ModePicker } from "../shared/mode-picker";
 import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
 import { useSequence } from "../shared/use-sequence";
+import { PlayControl } from "../shared/play-control";
 import { spin, type SpinResult } from "../actions";
 import { setRaceMode } from "./actions";
 import { placesFor, raceFrames, type Frame } from "./path";
@@ -237,23 +238,15 @@ export function TheRace({
           </>
         )}
 
-        {!champ &&
-          (playing ? (
-            <button className="btn-ghost mt-6 px-6" onClick={seq.skip}>
-              Skip to the result ⏭
-            </button>
-          ) : (
-            <button
-              className="btn-primary mt-6 px-8 py-3 font-display text-2xl tracking-widest"
-              disabled={busy || remaining.length < 2}
-              onClick={() => {
-                unlockAudio();
-                void act(() => spin(cycleId));
-              }}
-            >
-              {mode === "final" || remaining.length === 2 ? "Start the race" : "Run a heat"}
-            </button>
-          ))}
+        {!champ && (
+          <PlayControl
+            playing={playing}
+            label={mode === "final" || remaining.length === 2 ? "Start the race" : "Run a heat"}
+            disabled={busy || remaining.length < 2}
+            onPlay={() => void act(() => spin(cycleId))}
+            onSkip={seq.skip}
+          />
+        )}
         {error && <p className="mt-3 text-sm text-marquee">{error}</p>}
       </div>
 

@@ -14,6 +14,7 @@ import { spin, type SpinResult } from "../actions";
 import { PotatoRing } from "./potato-ring";
 import { hopDelays, hopPath, hopsOf } from "./path";
 import { useSequence } from "../shared/use-sequence";
+import { PlayControl } from "../shared/play-control";
 
 type SpinEvent = Extract<CycleEvent, { type: "spin" }>;
 type Movie = StageMovie & { eliminatedRound: number | null };
@@ -214,23 +215,15 @@ export function HotPotato({
           </div>
         )}
 
-        {!winner &&
-          (playing ? (
-            <button className="btn-ghost mt-6 px-6" onClick={seq.skip}>
-              Skip to the result ⏭
-            </button>
-          ) : (
-            <button
-              className="btn-primary mt-6 px-8 py-3 font-display text-2xl tracking-widest"
-              disabled={busy || remaining.length < 2}
-              onClick={() => {
-                unlockAudio();
-                void act(() => spin(cycleId));
-              }}
-            >
-              Light the fuse
-            </button>
-          ))}
+        {!winner && (
+          <PlayControl
+            playing={playing}
+            label="Light the fuse"
+            disabled={busy || remaining.length < 2}
+            onPlay={() => void act(() => spin(cycleId))}
+            onSkip={seq.skip}
+          />
+        )}
         {error && <p className="mt-3 text-sm text-marquee">{error}</p>}
       </div>
 

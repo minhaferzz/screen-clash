@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { posterUrl } from "@/lib/tmdb-images";
 import type { StageMovie } from "../spin/stage";
+import { WinnerActions } from "./winner-actions";
 
 /** The last movie standing, after the reveal. */
 export function Champion({
@@ -33,17 +33,7 @@ export function Champion({
           {movie.title}
         </p>
         <p className="mt-1 text-sm text-muted">{movie.nominatedBy}&apos;s pick</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-          <Link href="/night/lock" className="btn-primary">
-            Lock it in →
-          </Link>
-          <button
-            className="btn-ghost border-marquee text-marquee hover:bg-marquee/10"
-            onClick={onObjection}
-          >
-            🚨 OBJECTION!
-          </button>
-        </div>
+        <WinnerActions onLock="link" onObjection={onObjection} className="mt-4 sm:justify-start" />
       </div>
     </section>
   );
