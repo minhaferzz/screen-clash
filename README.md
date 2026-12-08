@@ -178,6 +178,15 @@ Screen Clash is designed to run via Docker Compose (e.g., on Unraid or any Docke
 
 Everything — including user avatars (stored as WebP in Postgres) — lives in the database, so a single `pg_dump` is a complete backup.
 
+## Credits
+
+<a href="https://www.themoviedb.org/"><img src="public/tmdb-logo.svg" alt="TMDB" height="12"></a>
+
+Movie data and images come from [The Movie Database (TMDB)](https://www.themoviedb.org/).
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
 ## License
 
 [MIT](LICENSE)
+
+The TMDB logo in `public/tmdb-logo.svg` belongs to TMDB and isn't covered by the MIT license; it's used under [their attribution guidelines](https://www.themoviedb.org/about/logos-attribution).
