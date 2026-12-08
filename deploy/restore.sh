@@ -1,14 +1,14 @@
 #!/bin/bash
 # Restore a Movie Night backup made by deploy/backup.sh.
 #
-#   ./restore.sh /mnt/user/backups/movienight/movienight-20270101-043000.dump
+#   ./restore.sh /mnt/user/backups/screen-clash/screen-clash-20270101-043000.dump
 #
 # REPLACES everything in the database with the backup's contents. Stops the app while
 # restoring and starts it again afterwards. Asks before doing anything.
 set -euo pipefail
 
 dump="${1:-}"
-PROJECT="${COMPOSE_PROJECT:-movienight}"
+PROJECT="${COMPOSE_PROJECT:-screen-clash}"
 
 if [ -z "$dump" ] || [ ! -f "$dump" ]; then
   echo "usage: $0 <backup.dump>" >&2

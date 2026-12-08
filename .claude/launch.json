@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "movienight-dev",
+      "name": "screen-clash-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",
@@ -11,7 +11,7 @@
       "port": 3000
     },
     {
-      "name": "movienight-demo",
+      "name": "screen-clash-demo",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "run",

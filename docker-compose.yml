@@ -1,6 +1,6 @@
 # Production (Unraid):  docker compose up -d --build
 # Local dev:            docker compose up -d db   then   npm run dev
-name: movienight
+name: screen-clash
 
 services:
   db:
@@ -23,7 +23,7 @@ services:
 
   app:
     build: .
-    image: movienight-app
+    image: screen-clash-app
     restart: unless-stopped
     depends_on:
       db:

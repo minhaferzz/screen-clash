@@ -35,16 +35,16 @@ Changing the schema (`src/db/schema.ts`): run `npm run db:generate` and commit t
 
 ## Deploying on Unraid
 
-1. Copy the repo to the server (e.g. `/mnt/user/appdata/movienight/src`), or pull it with git.
+1. Copy the repo to the server (e.g. `/mnt/user/appdata/screen-clash/src`), or pull it with git.
 2. Create `.env` there from `.env.example`:
    - `AUTH_MODE=cloudflare`
    - `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` (see below)
    - `TMDB_API_KEY`, a strong `POSTGRES_PASSWORD`
-   - `DATA_DIR=/mnt/user/appdata/movienight`
+   - `DATA_DIR=/mnt/user/appdata/screen-clash`
    - `APP_URL=https://movies.yourdomain.com`
 3. With the Compose Manager plugin (or a shell): `docker compose up -d --build`.
 4. Point your Cloudflare Tunnel public hostname at `http://<unraid-ip>:3000`
-   (or `http://movienight-app-1:3000` if `cloudflared` shares a Docker network).
+   (or `http://screen-clash-app-1:3000` if `cloudflared` shares a Docker network).
 
 ### Cloudflare Access
 
@@ -61,7 +61,7 @@ Admins can make other members admins under Settings → Admins; the group always
 ### Backups
 
 ```bash
-docker exec movienight-db-1 pg_dump -U movienight movienight | gzip > /mnt/user/backups/movienight-$(date +%F).sql.gz
+docker exec screen-clash-db-1 pg_dump -U movienight movienight | gzip > /mnt/user/backups/screen-clash-$(date +%F).sql.gz
 ```
 
 Run that nightly from the User Scripts plugin. Everything lives in Postgres, profile photos

@@ -4,9 +4,9 @@ Unraid + Docker Compose, published to friends through a Cloudflare Tunnel with C
 Nothing here runs until you do these steps.
 
 ```
-GitHub (push to main) ──Action──▶ ghcr.io/<you>/movienight:latest
+GitHub (push to main) ──Action──▶ ghcr.io/<you>/screen-clash:latest
                                           │ docker compose pull
-Unraid /mnt/user/appdata/movienight/ ─────┘
+Unraid /mnt/user/appdata/screen-clash/ ─────┘
   ├─ docker-compose.yml   (from deploy/)
   ├─ .env                 (from deploy/.env.example)
   └─ postgres/            (database files, created on first start)
@@ -29,7 +29,7 @@ The root `docker-compose.yml` stays as the local/dev stack that builds from sour
 ## 1. Publish the image (one time)
 
 1. Push this repo to GitHub. The Action runs on the next push to `main`; check **Actions** for a green run.
-2. The image appears under your profile → **Packages** → `movienight`. It starts **private**. Either:
+2. The image appears under your profile → **Packages** → `screen-clash`. It starts **private**. Either:
    - make it public (Package settings → Change visibility), or
    - keep it private and log Unraid in once: create a GitHub token with only `read:packages`, then on Unraid run
      `docker login ghcr.io -u <github-user>` and paste the token as the password.
@@ -54,34 +54,34 @@ Inviting someone = add their email to the Access policy, then send them the app'
 1. Install the **Compose Manager** plugin (Apps tab) and the **User Scripts** plugin.
 2. Make the folder and copy the two files in:
    ```bash
-   mkdir -p /mnt/user/appdata/movienight
+   mkdir -p /mnt/user/appdata/screen-clash
    # copy deploy/docker-compose.yml and deploy/.env.example (renamed to .env) into it
-   chmod 600 /mnt/user/appdata/movienight/.env
+   chmod 600 /mnt/user/appdata/screen-clash/.env
    ```
 3. Fill in `.env`. Generate the DB password with `openssl rand -base64 24`.
 4. Start it (Compose Manager → add stack pointing at that folder, or from a terminal):
    ```bash
-   cd /mnt/user/appdata/movienight
+   cd /mnt/user/appdata/screen-clash
    docker compose --profile tunnel pull
    docker compose --profile tunnel up -d
    ```
    Drop `--profile tunnel` if you use your own cloudflared. Migrations run automatically on start.
 5. Check: `docker compose ps` shows `app` as *healthy*; `https://movies.example.com` asks for your Cloudflare login, then shows the app. The first person in creates the group and becomes admin, so open it yourself first.
 
-**Moving existing data:** if you've been using the app locally, back up there (`deploy/backup.sh` with `COMPOSE_PROJECT=movienight`), copy the `.dump` to Unraid, start the stack once, then run `deploy/restore.sh <file>`.
+**Moving existing data:** if you've been using the app locally, back up there (`deploy/backup.sh` with `COMPOSE_PROJECT=screen-clash`), copy the `.dump` to Unraid, start the stack once, then run `deploy/restore.sh <file>`.
 
 ## 4. Backups
 
-User Scripts → Add New Script → `movienight-backup` → paste `deploy/backup.sh` → schedule **Daily** (or custom `30 4 * * *`).
-Defaults: dumps to `/mnt/user/backups/movienight/`, keeps 30 days. Override with `BACKUP_DIR` / `KEEP_DAYS` at the top of the script.
+User Scripts → Add New Script → `screen-clash-backup` → paste `deploy/backup.sh` → schedule **Daily** (or custom `30 4 * * *`).
+Defaults: dumps to `/mnt/user/backups/screen-clash/`, keeps 30 days. Override with `BACKUP_DIR` / `KEEP_DAYS` at the top of the script.
 Run it once by hand and check a `.dump` file appears. Copy that share off the server too (Unraid's backup tools, rclone, etc.): a backup on the same disks is not a backup if the server dies.
 
-**Restore:** `./restore.sh /mnt/user/backups/movienight/movienight-YYYYMMDD-HHMMSS.dump` — type `RESTORE` to confirm. It stops the app, replaces the database, and starts the app again.
+**Restore:** `./restore.sh /mnt/user/backups/screen-clash/screen-clash-YYYYMMDD-HHMMSS.dump` — type `RESTORE` to confirm. It stops the app, replaces the database, and starts the app again.
 
 ## 5. Updating
 
 ```bash
-cd /mnt/user/appdata/movienight
+cd /mnt/user/appdata/screen-clash
 docker compose --profile tunnel pull && docker compose --profile tunnel up -d
 ```
 Or let **Watchtower** do it: the `app` container carries the `com.centurylinklabs.watchtower.enable=true` label.

@@ -9,9 +9,9 @@
 # and cron show it as failed.
 set -euo pipefail
 
-BACKUP_DIR="${BACKUP_DIR:-/mnt/user/backups/movienight}"
+BACKUP_DIR="${BACKUP_DIR:-/mnt/user/backups/screen-clash}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
-PROJECT="${COMPOSE_PROJECT:-movienight}"
+PROJECT="${COMPOSE_PROJECT:-screen-clash}"
 
 db=$(docker ps -q \
   --filter "label=com.docker.compose.project=${PROJECT}" \
@@ -23,7 +23,7 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 stamp=$(date +%Y%m%d-%H%M%S)
-out="${BACKUP_DIR}/movienight-${stamp}.dump"
+out="${BACKUP_DIR}/screen-clash-${stamp}.dump"
 tmp="${out}.partial"
 trap 'rm -f "$tmp"' EXIT
 
@@ -41,4 +41,4 @@ trap - EXIT
 echo "Done: $(du -h "$out" | cut -f1)"
 
 # Prune old backups (only files this script made).
-find "$BACKUP_DIR" -maxdepth 1 -name 'movienight-*.dump' -type f -mtime "+${KEEP_DAYS}" -print -delete
+find "$BACKUP_DIR" -maxdepth 1 -name 'screen-clash-*.dump' -type f -mtime "+${KEEP_DAYS}" -print -delete

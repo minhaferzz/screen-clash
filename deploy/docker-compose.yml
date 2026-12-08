@@ -1,11 +1,11 @@
 # Production stack for Unraid (or any Docker host). Runs the published image from GHCR;
 # nothing is built here. See docs/DEPLOY.md.
 #
-#   Copy this file and deploy/.env.example (as .env) to /mnt/user/appdata/movienight/, then:
+#   Copy this file and deploy/.env.example (as .env) to /mnt/user/appdata/screen-clash/, then:
 #     docker compose pull && docker compose up -d                      # app + db
 #     docker compose --profile tunnel pull && docker compose --profile tunnel up -d
 #                                                                       # + bundled cloudflared
-name: movienight
+name: screen-clash
 
 x-logging: &logging
   driver: json-file
@@ -32,7 +32,7 @@ services:
     logging: *logging
 
   app:
-    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env}/movienight:${APP_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .env}/screen-clash:${APP_TAG:-latest}
     restart: unless-stopped
     depends_on:
       db:

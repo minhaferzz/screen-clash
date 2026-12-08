@@ -1,7 +1,7 @@
 /** Shared between server and browser: event names and payload types. */
 
 export const GROUP_ROOM = "group";
-export const IO_GLOBAL = "__movienightIO";
+export const IO_GLOBAL = "__screenClashIO";
 export const CYCLE_EVENT = "cycle";
 
 export type CycleEvent =
