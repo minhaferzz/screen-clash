@@ -19,8 +19,10 @@ export function NightDate({ cycleId, date }: { cycleId: number; date: string | n
 
   return (
     <div>
-      <h1 className="font-display text-6xl tracking-wide">{nightTitle(date)}</h1>
-      <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">
+      <h1 className="font-display text-[2.6rem] leading-none tracking-wide sm:text-6xl">
+        {nightTitle(date)}
+      </h1>
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
         <label className="relative cursor-pointer hover:text-foreground">
           📅 {date ? "Change the date" : "Set the date"}
           <input
