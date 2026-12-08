@@ -26,7 +26,12 @@ export function LockInForm({
   suggestedMovieId,
   nominees,
   initialDate,
+  pickBadge,
+  noun,
 }: {
+  /** The selector's label for its pick ("Wheel's pick") and its name in a sentence */
+  pickBadge: string;
+  noun: string;
   cycleId: number;
   suggestedMovieId: number | null;
   nominees: Option[];
@@ -45,7 +50,7 @@ export function LockInForm({
   const overriding =
     pick !== null && !(pick.kind === "nominee" && pick.movieId === suggestedMovieId);
 
-  // Spinner's pick first, then survivors, then the eliminated (last out first).
+  // The selector's pick first, then survivors, then the eliminated (last out first).
   const rank = (n: Option) =>
     n.movieId === suggestedMovieId ? -1 : n.eliminatedRound === null ? 0 : 1000 - n.eliminatedRound;
   const sorted = [...nominees].sort((a, b) => rank(a) - rank(b));
@@ -54,7 +59,7 @@ export function LockInForm({
     if (!pick) return;
     setError(null);
     unlockAudio();
-    // Overruling the wheel earns its own winner reveal, shown on the round page.
+    // Overruling the selector earns its own winner reveal, shown on the round page.
     const n = pick.kind === "nominee" ? nominees.find((x) => x.movieId === pick.movieId) : null;
     queueOverruleReveal(
       !overriding || effectiveIntensity(settings) === "chill"
@@ -117,7 +122,7 @@ export function LockInForm({
                     <p className="mt-1 truncate text-xs font-semibold">{n.title}</p>
                     <p className={`text-xs ${selected ? "" : "text-muted"}`}>
                       {n.movieId === suggestedMovieId
-                        ? "🎡 Wheel's pick"
+                        ? pickBadge
                         : n.eliminatedRound !== null
                           ? `Out in round ${n.eliminatedRound}`
                           : "Still in"}
@@ -174,7 +179,7 @@ export function LockInForm({
         </label>
         {overriding && (
           <label className="block space-y-1">
-            <span className="text-sm text-muted">Why overrule the wheel? (optional)</span>
+            <span className="text-sm text-muted">Why overrule {noun}? (optional)</span>
             <input
               value={reason}
               onChange={(e) => setReason(e.target.value)}

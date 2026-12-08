@@ -6,6 +6,7 @@ import { getActiveCycle, getNominees } from "@/lib/cycles";
 import { nightTitle } from "@/lib/night-dates";
 import { posterUrl } from "@/lib/tmdb-images";
 import { WheelIcon } from "@/components/wheel-icon";
+import { selectorOf } from "@/lib/selectors";
 
 /** Poster tiles in the row; when there are more, the last tile becomes "+N". */
 const TILES = 6;
@@ -26,7 +27,8 @@ export async function NextNightCard({ membership }: { membership: Membership }) 
   const mine = nominees.filter((n) => n.nominatedById === user.id).length;
   const cap = group.nominationCap;
   const remaining = nominees.filter((n) => n.eliminatedRound === null);
-  const wheelPick = cycle.status === "spinning" && remaining.length === 1 ? remaining[0] : null;
+  const selector = selectorOf(cycle);
+  const wheelPick = cycle.status === "choosing" && remaining.length === 1 ? remaining[0] : null;
 
   // Status line, the sentence under the date, the posters to show, and the next step.
   let status: { label: string; tone: string };
@@ -39,25 +41,25 @@ export async function NextNightCard({ membership }: { membership: Membership }) 
     summary = null;
     posters = [];
     next = { href: "/night", label: "See the round →" };
-  } else if (cycle.status === "spinning") {
+  } else if (cycle.status === "choosing") {
     posters = remaining;
     if (wheelPick) {
-      status = { label: "The wheel has chosen", tone: "text-gold" };
+      status = { label: selector.chosen, tone: "text-gold" };
       summary = (
         <>
-          The wheel landed on <span className="text-foreground">{wheelPick.title}</span>. Waiting
-          for someone to lock it in.
+          It came down to <span className="text-foreground">{wheelPick.title}</span>. Waiting for
+          someone to lock it in.
         </>
       );
       next = { href: "/night/lock", label: "Lock it in →" };
     } else {
-      status = { label: "Spinning", tone: "text-gold" };
-      summary = `On the wheel · ${remaining.length} of ${nominees.length} left`;
+      status = { label: selector.running, tone: "text-gold" };
+      summary = `${selector.name} · ${remaining.length} of ${nominees.length} left`;
       next = {
-        href: "/night/spin",
+        href: selector.href,
         label: (
           <>
-            <WheelIcon /> To the spinner
+            {selector.id === "wheel" && <WheelIcon />} {selector.goLabel}
           </>
         ),
       };

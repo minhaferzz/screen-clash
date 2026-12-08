@@ -8,6 +8,7 @@ import { requireAdmin, requireMember } from "@/lib/group";
 import { cacheMovie } from "@/lib/movies";
 import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
+import { SELECTORS, isSelectorId, type SelectorId } from "@/lib/selectors";
 
 export type ActionResult = { error?: string };
 
@@ -122,6 +123,38 @@ export async function withdrawNomination(nominationId: number): Promise<ActionRe
   return {};
 }
 
+// ── Closing nominations ────────────────────────────────────────────────────
+
+/**
+ * Close nominations and choose how this round picks its movie. Anyone can do it; the
+ * selector's page is where the show happens.
+ */
+export async function startChoosing(
+  cycleId: number,
+  selector: SelectorId,
+): Promise<ActionResult & { href?: string }> {
+  const { user, group } = await requireMember();
+  if (!isSelectorId(selector)) return { error: "Unknown selector" };
+
+  const error = await db.transaction(async (tx) => {
+    const cycle = await lockCycle(tx, cycleId, group.id);
+    if (!cycle) return "Round not found";
+    if (cycle.status === "choosing" && cycle.selector === selector) return null; // already on
+    if (cycle.status !== "nominating") return "Nominations are already closed";
+    const [{ n }] = await tx
+      .select({ n: count() })
+      .from(nominations)
+      .where(eq(nominations.cycleId, cycleId));
+    if (n < 2) return "Need at least two nominees";
+    await tx.update(cycles).set({ status: "choosing", selector }).where(eq(cycles.id, cycleId));
+    return null;
+  });
+  if (error) return { error };
+  refresh();
+  broadcast({ type: "status", cycleId, by: user.name });
+  return { href: SELECTORS[selector].href };
+}
+
 // ── Spinner ────────────────────────────────────────────────────────────────
 
 export type SpinResult = ActionResult & { event?: Extract<CycleEvent, { type: "spin" }> };
@@ -133,9 +166,9 @@ export async function spin(cycleId: number): Promise<SpinResult> {
   const result = await db.transaction(async (tx) => {
     const cycle = await lockCycle(tx, cycleId, group.id);
     if (!cycle) return { error: "Round not found" };
-    if (cycle.status !== "nominating" && cycle.status !== "spinning") {
-      return { error: "This round's movie is already locked in" };
-    }
+    if (cycle.status === "nominating") return { error: "Close nominations first" };
+    if (cycle.status !== "choosing") return { error: "This round's movie is already locked in" };
+    if (cycle.selector !== "wheel") return { error: "This round isn't using the wheel" };
 
     const [last] = await tx
       .select()
@@ -170,10 +203,7 @@ export async function spin(cycleId: number): Promise<SpinResult> {
     const survivors = left.filter((l) => l.id !== loser.id);
     await tx
       .update(cycles)
-      .set({
-        status: "spinning",
-        suggestedMovieId: survivors.length === 1 ? survivors[0].movieId : null,
-      })
+      .set({ suggestedMovieId: survivors.length === 1 ? survivors[0].movieId : null })
       .where(eq(cycles.id, cycleId));
 
     const event: Extract<CycleEvent, { type: "spin" }> = {
@@ -200,7 +230,7 @@ async function undoLastSpin(cycleId: number, groupId: number): Promise<string | 
   return db.transaction(async (tx) => {
     const cycle = await lockCycle(tx, cycleId, groupId);
     if (!cycle) return "Round not found";
-    if (cycle.status !== "spinning") return "Nothing to undo";
+    if (cycle.status !== "choosing") return "Nothing to undo";
     const [last] = await tx
       .select()
       .from(spins)
@@ -216,10 +246,7 @@ async function undoLastSpin(cycleId: number, groupId: number): Promise<string | 
       .where(
         and(eq(nominations.cycleId, cycleId), eq(nominations.movieId, last.eliminatedMovieId)),
       );
-    await tx
-      .update(cycles)
-      .set({ suggestedMovieId: null, status: last.round === 1 ? "nominating" : "spinning" })
-      .where(eq(cycles.id, cycleId));
+    await tx.update(cycles).set({ suggestedMovieId: null }).where(eq(cycles.id, cycleId));
     return null;
   });
 }
@@ -244,13 +271,13 @@ export async function respin(cycleId: number): Promise<SpinResult> {
   return spin(cycleId);
 }
 
-/** Put every nominee back and reopen nominations. */
-export async function resetSpinner(cycleId: number): Promise<ActionResult> {
+/** Undo the whole selector: every nominee back in, nominations open again. */
+export async function resetRound(cycleId: number): Promise<ActionResult> {
   const { user, group } = await requireMember();
   const error = await db.transaction(async (tx) => {
     const cycle = await lockCycle(tx, cycleId, group.id);
     if (!cycle) return "Round not found";
-    if (cycle.status !== "spinning" && cycle.status !== "nominating") {
+    if (cycle.status !== "choosing" && cycle.status !== "nominating") {
       return "Unlock the pick first";
     }
     await tx.update(spins).set({ undone: true }).where(eq(spins.cycleId, cycleId));
@@ -260,7 +287,7 @@ export async function resetSpinner(cycleId: number): Promise<ActionResult> {
       .where(eq(nominations.cycleId, cycleId));
     await tx
       .update(cycles)
-      .set({ status: "nominating", suggestedMovieId: null })
+      .set({ status: "nominating", selector: null, suggestedMovieId: null })
       .where(eq(cycles.id, cycleId));
     return null;
   });
@@ -317,21 +344,17 @@ export async function lockIn(
   return {};
 }
 
-/** Undo a lock-in and go back to the wheel. */
+/** Undo a lock-in and go back to the selector (or to nominations, if none was used). */
 export async function unlock(cycleId: number): Promise<ActionResult> {
   const { user, group } = await requireMember();
   const error = await db.transaction(async (tx) => {
     const cycle = await lockCycle(tx, cycleId, group.id);
     if (!cycle) return "Round not found";
     if (cycle.status !== "scheduled") return "Nothing is locked in";
-    const [{ n }] = await tx
-      .select({ n: count() })
-      .from(spins)
-      .where(and(eq(spins.cycleId, cycleId), eq(spins.undone, false)));
     await tx
       .update(cycles)
       .set({
-        status: n > 0 ? "spinning" : "nominating",
+        status: cycle.selector ? "choosing" : "nominating",
         winnerMovieId: null,
         overrideReason: null,
       })

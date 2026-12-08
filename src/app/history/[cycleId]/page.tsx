@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { selectorOf } from "@/lib/selectors";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
@@ -71,11 +72,13 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
               </h1>
               <p className="text-muted">
                 {cycle.watchDate ? formatDate(cycle.watchDate) : "Date not set"}
-                {night.pickedBy ? ` · nominated by ${night.pickedBy}` : " · picked off the wheel"}
+                {night.pickedBy
+                  ? ` · nominated by ${night.pickedBy}`
+                  : " · not one of the nominees"}
               </p>
               {cycle.overrideReason && (
                 <p className="text-sm text-muted">
-                  Overrode the wheel: &ldquo;{cycle.overrideReason}&rdquo;
+                  Overrode {selectorOf(cycle).noun}: &ldquo;{cycle.overrideReason}&rdquo;
                 </p>
               )}
               {night.avgRating !== null ? (

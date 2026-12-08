@@ -5,6 +5,7 @@ import { nightTitle } from "@/lib/night-dates";
 import { BackLink } from "@/components/back-link";
 import { Nav } from "@/components/nav";
 import { LockInForm } from "./lock-in-form";
+import { selectorOf } from "@/lib/selectors";
 
 export default async function LockPage({ searchParams }: PageProps<"/night/lock">) {
   const membership = await requireMember();
@@ -17,7 +18,11 @@ export default async function LockPage({ searchParams }: PageProps<"/night/lock"
     <>
       <Nav membership={membership} />
       <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-        <BackLink href="/night/spin">The Showdown</BackLink>
+        {cycle.status === "choosing" ? (
+          <BackLink href={selectorOf(cycle).href}>{selectorOf(cycle).name}</BackLink>
+        ) : (
+          <BackLink href="/night">This round</BackLink>
+        )}
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
           Lock it in{" "}
           <span className="block text-2xl text-muted sm:inline sm:text-5xl">
@@ -31,10 +36,13 @@ export default async function LockPage({ searchParams }: PageProps<"/night/lock"
           </p>
         )}
         <p className="mt-2 text-muted">
-          The wheel suggests; you decide. Pick the spinner&apos;s choice, any nominee, or something
-          completely different.
+          {cycle.status === "choosing"
+            ? `${selectorOf(cycle).noun[0].toUpperCase()}${selectorOf(cycle).noun.slice(1)} suggests; you decide. Pick its choice, any nominee, or something completely different.`
+            : "Pick any nominee, or something completely different."}
         </p>
         <LockInForm
+          pickBadge={selectorOf(cycle).pickBadge}
+          noun={selectorOf(cycle).noun}
           cycleId={cycle.id}
           suggestedMovieId={cycle.suggestedMovieId}
           initialDate={cycle.watchDate}

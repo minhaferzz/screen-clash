@@ -1,0 +1,71 @@
+/**
+ * The ways a round can get from its nominees to a pick. Each selector lives in its own
+ * folder under src/app/night/; this is the shared list the rest of the app reads from.
+ * Shared between server and browser.
+ */
+
+export type Family = "chance" | "together";
+
+export const FAMILIES: Record<Family, { icon: string; name: string; blurb: string }> = {
+  chance: { icon: "🎲", name: "Leave it to chance", blurb: "Hands off. Luck decides." },
+  together: { icon: "🗳", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
+};
+
+export type SelectorId = "wheel" | "headToHead";
+
+export type Selector = {
+  id: SelectorId;
+  family: Family;
+  name: string;
+  blurb: string;
+  /** Where the show happens */
+  href: string;
+  /** Status line while it's running, e.g. "Spinning" */
+  running: string;
+  /** Status line once one movie is left, e.g. "The wheel has chosen" */
+  chosen: string;
+  /** Label for the button that takes you to it */
+  goLabel: string;
+  /** Badge on the one movie left, e.g. "Wheel's pick" */
+  pickBadge: string;
+  /** In a sentence: "overrule the wheel" */
+  noun: string;
+};
+
+export const SELECTORS: Record<SelectorId, Selector> = {
+  wheel: {
+    id: "wheel",
+    family: "chance",
+    name: "The Showdown",
+    blurb: "Spin the wheel. One movie is knocked out per spin until one is left.",
+    href: "/night/spin",
+    running: "Spinning",
+    chosen: "The wheel has chosen",
+    goLabel: "To the spinner",
+    pickBadge: "Wheel's pick",
+    noun: "the wheel",
+  },
+  headToHead: {
+    id: "headToHead",
+    family: "together",
+    name: "Head to head",
+    blurb: "A bracket of matchups, two posters at a time. Vote, argue, tap the winner.",
+    href: "/night/h2h",
+    running: "Head to head",
+    chosen: "The bracket has chosen",
+    goLabel: "To the bracket",
+    pickBadge: "Bracket winner",
+    noun: "the bracket",
+  },
+};
+
+export const SELECTOR_LIST = Object.values(SELECTORS);
+
+export function isSelectorId(v: unknown): v is SelectorId {
+  return typeof v === "string" && v in SELECTORS;
+}
+
+/** The round's selector, or the wheel for rounds that never chose one. */
+export function selectorOf(cycle: { selector: string | null }): Selector {
+  return isSelectorId(cycle.selector) ? SELECTORS[cycle.selector] : SELECTORS.wheel;
+}

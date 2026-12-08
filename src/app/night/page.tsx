@@ -10,8 +10,10 @@ import { MovieSearch } from "@/components/movie-search";
 import { NightDate } from "./night-date";
 import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
-import { markWatched, nominate, unlock, withdrawNomination } from "./actions";
+import { markWatched, nominate, resetRound, unlock, withdrawNomination } from "./actions";
 import { WheelIcon } from "@/components/wheel-icon";
+import { selectorOf } from "@/lib/selectors";
+import { StartChoosingButton } from "./start-choosing-button";
 
 type Nominee = Awaited<ReturnType<typeof getNominees>>[number];
 
@@ -34,16 +36,19 @@ export default async function NightPage() {
   const knockedOut = nominees
     .filter((n) => n.eliminatedRound !== null)
     .sort((a, b) => b.eliminatedRound! - a.eliminatedRound!);
-  /** The wheel has narrowed it to one, but nobody has locked it in yet. */
-  const wheelPick = cycle.status === "spinning" && remaining.length === 1 ? remaining[0] : null;
+  const selector = selectorOf(cycle);
+  const choosing = cycle.status === "choosing";
+  /** The selector has narrowed it to one, but nobody has locked it in yet. */
+  const wheelPick = choosing && remaining.length === 1 ? remaining[0] : null;
+  const selectorIcon = selector.id === "wheel" ? <WheelIcon /> : null;
 
   const status =
     cycle.status === "nominating"
       ? { label: "Nominations open", tone: "text-emerald-300" }
-      : cycle.status === "spinning"
+      : choosing
         ? wheelPick
-          ? { label: "The wheel has chosen", tone: "text-gold" }
-          : { label: "Spinning", tone: "text-gold" }
+          ? { label: selector.chosen, tone: "text-gold" }
+          : { label: selector.running, tone: "text-gold" }
         : { label: "Locked in", tone: "text-gold" };
 
   return (
@@ -63,20 +68,30 @@ export default async function NightPage() {
           {cycle.status !== "scheduled" && (
             <div className="flex shrink-0 gap-2 sm:gap-3">
               <Link href="/night/lock" className="btn-ghost flex-1 sm:flex-none">
-                {wheelPick ? "Pick something else" : "Skip the wheel"}
+                {wheelPick ? "Pick something else" : "Just pick one"}
               </Link>
               {wheelPick ? (
                 <Link href="/night/lock" className="btn-primary flex-1 sm:flex-none">
                   Lock it in →
                 </Link>
-              ) : (
+              ) : choosing ? (
                 <Link
-                  href="/night/spin"
+                  href={selector.href}
                   className="btn-primary inline-flex flex-1 items-center justify-center gap-2 sm:flex-none"
                 >
-                  <WheelIcon />{" "}
-                  {cycle.status === "spinning" ? "Back to the spinner" : "To the spinner"}
+                  {selectorIcon} {selector.goLabel}
                 </Link>
+              ) : (
+                <StartChoosingButton
+                  cycleId={cycle.id}
+                  selector="wheel"
+                  disabled={nominees.length < 2}
+                  className="btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <WheelIcon />
+                  <span className="sm:hidden">Close &amp; spin</span>
+                  <span className="hidden sm:inline">Close nominations &amp; spin</span>
+                </StartChoosingButton>
               )}
             </div>
           )}
@@ -102,7 +117,7 @@ export default async function NightPage() {
               </h2>
               {cycle.overrideReason && (
                 <p className="text-sm text-muted">
-                  Overruled the wheel: &ldquo;{cycle.overrideReason}&rdquo;
+                  Overruled {selector.noun}: &ldquo;{cycle.overrideReason}&rdquo;
                 </p>
               )}
               <div className="mt-auto flex flex-wrap gap-3 pt-3">
@@ -193,17 +208,27 @@ export default async function NightPage() {
             aside={
               nominees.length > 0 && (
                 <span className="text-sm text-muted">
-                  {cycle.status === "spinning"
+                  {choosing
                     ? `${remaining.length} of ${nominees.length} left`
                     : `${nominees.length} nominated`}
                 </span>
               )
             }
           />
-          {cycle.status === "spinning" && (
-            <p className="text-sm text-muted">
-              Nominations closed when the spinning started. Reset the spinner to reopen them.
-            </p>
+          {choosing && (
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted">
+              <p>Nominations are closed.</p>
+              <ActionButton
+                action={resetRound.bind(null, cycle.id)}
+                className="underline hover:text-foreground"
+                confirm="Put every movie back in and reopen nominations?"
+              >
+                Reopen them
+              </ActionButton>
+            </div>
+          )}
+          {open && nominees.length < 2 && nominees.length > 0 && (
+            <p className="text-sm text-muted">One more nomination and the show can start.</p>
           )}
           {nominees.length === 0 ? (
             <div className="card px-6 py-10 text-center text-muted">
@@ -215,7 +240,7 @@ export default async function NightPage() {
                 <NomineeCard
                   key={n.nominationId}
                   n={n}
-                  isWheelPick={n === wheelPick}
+                  pickBadge={n === wheelPick ? selector.pickBadge : null}
                   // Your nomination from the last few seconds gets a brief highlight.
                   fresh={n.nominatedById === user.id && n.justAdded}
                   canWithdraw={open && (n.nominatedById === user.id || role === "admin")}
@@ -240,12 +265,13 @@ function SectionHeading({ title, aside }: { title: string; aside?: React.ReactNo
 
 function NomineeCard({
   n,
-  isWheelPick,
+  pickBadge,
   fresh,
   canWithdraw,
 }: {
   n: Nominee;
-  isWheelPick: boolean;
+  /** Set on the one movie the selector has left */
+  pickBadge: string | null;
   fresh: boolean;
   canWithdraw: boolean;
 }) {
@@ -259,11 +285,11 @@ function NomineeCard({
           alt=""
           className={`aspect-[2/3] w-full rounded-lg object-cover transition group-hover:brightness-110 ${
             out ? "opacity-40 grayscale" : ""
-          } ${isWheelPick ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
+          } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
         />
         <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
           {out && <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>}
-          {isWheelPick && <Badge className="bg-gold text-black">🎡 Wheel&apos;s pick</Badge>}
+          {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
           {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
         </div>
       </Link>

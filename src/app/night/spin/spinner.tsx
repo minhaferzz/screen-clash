@@ -16,7 +16,7 @@ import {
   useShowSettings,
   type Intensity,
 } from "./show-settings";
-import { resetSpinner, respin, spin, undoSpin, type SpinResult } from "../actions";
+import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
 
 type WheelMovie = StageMovie & { eliminatedRound: number | null };
 
@@ -622,7 +622,7 @@ export function Spinner({
                 icon: "⟲",
                 run: () => {
                   if (window.confirm("Put every movie back on the wheel and reopen nominations?")) {
-                    void act(() => resetSpinner(cycleId));
+                    void act(() => resetRound(cycleId));
                   }
                 },
               },

@@ -120,9 +120,13 @@ export const libraryItems = pgTable(
 
 // ── Movie nights (rounds) & the spinner──────────────────────────────────────
 
+/**
+ * nominating → choosing (nominations closed, a selector is narrowing the nominees) →
+ * scheduled (a movie is locked in) → watched.
+ */
 export const cycleStatus = pgEnum("cycle_status", [
   "nominating",
-  "spinning",
+  "choosing",
   "scheduled",
   "watched",
 ]);
@@ -135,7 +139,12 @@ export const cycles = pgTable(
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
     status: cycleStatus().notNull().default("nominating"),
-    /** What the spinner landed on */
+    /**
+     * How this round picks its movie (see src/lib/selectors.ts). Set when nominations
+     * close; null while they're open, or if the movie was picked without a selector.
+     */
+    selector: text(),
+    /** What the selector landed on */
     suggestedMovieId: integer().references(() => movies.id),
     /** What we actually watched — may differ from the suggestion or the nominees */
     winnerMovieId: integer().references(() => movies.id),
