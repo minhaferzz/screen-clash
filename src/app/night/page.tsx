@@ -276,7 +276,7 @@ function NomineeCard({
 }) {
   const out = n.eliminatedRound !== null;
   return (
-    <li className={`min-w-0 ${fresh ? "nominee-pop" : ""}`}>
+    <li className={`relative min-w-0 ${fresh ? "nominee-pop" : ""}`}>
       <Link href={`/movies/${n.movieId}`} className="group relative block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -286,37 +286,44 @@ function NomineeCard({
             out ? "opacity-40 grayscale" : ""
           } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
         />
-        <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
+        <div
+          className={`absolute left-2 top-2 flex flex-wrap gap-1 ${canWithdraw ? "right-10" : "right-2"}`}
+        >
           {out && <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>}
           {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
           {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
         </div>
       </Link>
+      {/* Withdraw sits on the poster's corner, out of the text below */}
+      {canWithdraw && (
+        <ActionButton
+          action={withdrawNomination.bind(null, n.nominationId)}
+          confirm={`Withdraw ${n.title}?`}
+          wrapperClassName="absolute right-2 top-2"
+          className="flex size-7 items-center justify-center rounded-full bg-black/70 text-sm text-muted shadow transition hover:bg-black hover:text-foreground"
+        >
+          <span aria-hidden>✕</span>
+          <span className="sr-only">Withdraw {n.title}</span>
+        </ActionButton>
+      )}
       <p
         className={`mt-2 truncate text-sm font-semibold ${out ? "text-muted" : ""}`}
         title={n.title}
       >
         {n.title}
       </p>
-      <div className="flex items-center justify-between gap-2 text-xs text-muted">
-        <span className="flex min-w-0 items-center gap-1.5">
-          {n.year && <span className="shrink-0">{n.year} ·</span>}
+      {/* Who nominated it, and the year */}
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
+        <span className="flex min-w-0 items-center gap-1.5" title={`Nominated by ${n.nominatedBy}`}>
           <Avatar
             userId={n.nominatedById}
             name={n.nominatedBy}
             url={n.nominatedByAvatar}
             size="xs"
           />
-          <span className="truncate">{n.nominatedBy}</span>
+          <span className="truncate">{n.nominatedBy.split(" ")[0]}</span>
         </span>
-        {canWithdraw && (
-          <ActionButton
-            action={withdrawNomination.bind(null, n.nominationId)}
-            className="shrink-0 hover:text-marquee"
-          >
-            Withdraw
-          </ActionButton>
-        )}
+        {n.year && <span className="shrink-0 tabular-nums">{n.year}</span>}
       </div>
     </li>
   );
