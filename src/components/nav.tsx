@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Membership } from "@/lib/group";
 import { NavLinks } from "./nav-links";
 import { Avatar } from "./avatar";
+import { NavSettingsLink } from "./nav-settings-link";
 import { VoteBanner } from "./vote-banner";
 import { getVoteBanner } from "@/lib/vote-banner";
 
@@ -22,11 +23,7 @@ export async function Nav({ membership }: { membership: Membership }) {
           <NavLinks />
         </div>
         {/* You, and the way to Settings. */}
-        <Link
-          href="/settings"
-          title="Settings"
-          className="order-2 ml-auto flex shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted transition-colors hover:bg-surface hover:text-foreground sm:order-3"
-        >
+        <NavSettingsLink>
           <Avatar
             userId={membership.user.id}
             name={membership.user.name}
@@ -39,7 +36,7 @@ export async function Nav({ membership }: { membership: Membership }) {
           )}
           <GearIcon />
           <span className="sr-only">Settings</span>
-        </Link>
+        </NavSettingsLink>
       </nav>
       {vote && <VoteBanner info={vote} />}
     </header>
