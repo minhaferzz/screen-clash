@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { selectorOf } from "@/lib/selectors";
+import { SELECTORS, isSelectorId, selectorOf } from "@/lib/selectors";
+import { getGameStory } from "@/lib/history-games";
+import { SelectorIcon } from "@/components/selector-icon";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
@@ -11,6 +13,7 @@ import { Nav } from "@/components/nav";
 import { ActionButton } from "@/components/action-button";
 import { setAttendance } from "../actions";
 import { ReviewForm } from "./review-form";
+import { HowWeGotHere } from "./how-we-got-here";
 
 export default async function NightPage({ params }: PageProps<"/history/[cycleId]">) {
   const membership = await requireMember();
@@ -20,6 +23,8 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
   if (!night) notFound();
 
   const { cycle } = night;
+  const story = await getGameStory(cycle);
+  const game = isSelectorId(cycle.selector) ? SELECTORS[cycle.selector] : null;
   const movie = (await db.query.movies.findFirst({
     where: eq(schema.movies.id, cycle.winnerMovieId!),
     columns: { raw: false },
@@ -76,10 +81,17 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
                   ? ` · nominated by ${night.pickedBy}`
                   : " · not one of the nominees"}
               </p>
-              {cycle.overrideReason && (
+              {cycle.overrideReason ? (
                 <p className="text-sm text-muted">
                   Overrode {selectorOf(cycle).noun}: &ldquo;{cycle.overrideReason}&rdquo;
                 </p>
+              ) : (
+                game && (
+                  <p className="flex items-center gap-1.5 text-sm text-muted">
+                    <SelectorIcon id={game.id} className="size-4 text-gold" />
+                    Picked by {game.name}
+                  </p>
+                )
               )}
               {night.avgRating !== null ? (
                 <p className="pt-2">
@@ -226,24 +238,13 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
                 </ul>
               </section>
 
-              {night.nominees.length > 0 && (
-                <section className="card p-4 text-sm">
-                  <h2 className="font-display text-2xl tracking-wide text-gold">How we got here</h2>
-                  <ul className="mt-2 space-y-1">
-                    {night.nominees.map((n) => (
-                      <li key={n.title} className={n.eliminatedRound !== null ? "text-muted" : ""}>
-                        {n.title} <span className="text-muted">· {n.by}</span>
-                        {n.eliminatedRound !== null && ` · out in round ${n.eliminatedRound}`}
-                      </li>
-                    ))}
-                  </ul>
-                  {night.spins.length > 0 && (
-                    <p className="mt-2 text-xs text-muted">
-                      {night.spins.length} spin{night.spins.length === 1 ? "" : "s"} on the wheel
-                    </p>
-                  )}
-                </section>
-              )}
+              <HowWeGotHere
+                selector={cycle.selector}
+                mode={cycle.selectorMode}
+                nominees={night.nominees}
+                spins={night.spins.length}
+                story={story}
+              />
             </aside>
           </div>
         </main>

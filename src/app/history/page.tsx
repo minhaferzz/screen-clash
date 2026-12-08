@@ -5,6 +5,8 @@ import { nightShort } from "@/lib/night-dates";
 import { posterUrl } from "@/lib/tmdb-images";
 import { Nav } from "@/components/nav";
 import { RatingBadge } from "@/components/rating-badge";
+import { SelectorIcon } from "@/components/selector-icon";
+import { SELECTORS, isSelectorId } from "@/lib/selectors";
 
 export default async function HistoryPage() {
   const membership = await requireMember();
@@ -49,7 +51,8 @@ export default async function HistoryPage() {
               <p className="font-display text-3xl tracking-wide sm:text-4xl">{n.movie.title}</p>
               <p className="text-sm text-muted">
                 {n.watchDate ? formatDate(n.watchDate) : "Date to be decided"}
-                {n.pickedBy ? ` · nominated by ${n.pickedBy}` : " · picked off the wheel"}
+                {n.pickedBy ? ` · nominated by ${n.pickedBy}` : " · not one of the nominees"}
+                {isSelectorId(n.selector) && ` · picked by ${SELECTORS[n.selector].name}`}
               </p>
             </div>
           </Link>
@@ -86,9 +89,15 @@ export default async function HistoryPage() {
                       </p>
                       <p className="truncate font-semibold">{n.movie.title}</p>
                       <p className="text-xs text-muted">
-                        {n.pickedBy ? `Picked by ${n.pickedBy}` : "Off-wheel pick"}
+                        {n.pickedBy ? `Picked by ${n.pickedBy}` : "Not a nominee"}
                         {!n.youRated && " · you haven't rated it"}
                       </p>
+                      {isSelectorId(n.selector) && (
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                          <SelectorIcon id={n.selector} className="size-3.5 text-gold" />
+                          {SELECTORS[n.selector].name}
+                        </p>
+                      )}
                     </Link>
                   </li>
                 ))}

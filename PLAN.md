@@ -191,7 +191,8 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
      ✅ 4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
      ✅ 5. **Chance games**: generalise the wheel's server-decided rounds and exits so other animations can use them, then **hot potato** (simplest), **prize drop**, and **the race** (cheering last, once live votes exist).
      - Built: six games (the wheel, the race, prize drop, hot potato, head to head, mystery pick), the picker with Surprise me, live votes. Each game has its own folder under `src/app/night/`; the pieces they share (house rules, knockout log, stage overlays, the play sequence, the mode picker, seeded randomness) are in `night/shared/`. Chance games store each knockout as a spin, and one big race stores a spin per loser, undone together.
-     - Not yet: cheering in the race (the server decides the order before the race starts, so cheers would need it decided at the finish instead); the "luck vs. choice" stat; the history page doesn't say which game picked the movie.
+     - Not yet: cheering in the race (the server decides the order before the race starts, so cheers would need it decided at the finish instead); the "luck vs. choice" stat.
+     - Done since: admin settings (above); the watch log and night pages name the game, and "How we got here" tells it the way it played (knockout order, the bracket with who called each matchup and any shown votes, the doors in the order they opened).
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.

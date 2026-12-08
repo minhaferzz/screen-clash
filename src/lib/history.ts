@@ -15,6 +15,8 @@ export type NightSummary = {
   /** The night's date; null while it's still being decided */
   watchDate: string | null;
   overrideReason: string | null;
+  /** The game that picked it; null if it was just picked, or the pick overrode it */
+  selector: string | null;
   movie: { id: number; title: string; year: number | null; posterPath: string | null };
   /** Who nominated the movie we watched; null when it was picked off the wheel */
   pickedBy: string | null;
@@ -35,6 +37,7 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
       status: cycles.status,
       watchDate: cycles.watchDate,
       overrideReason: cycles.overrideReason,
+      selector: cycles.selector,
       movieId: movies.id,
       title: movies.title,
       year: movies.year,
@@ -82,6 +85,7 @@ export async function getNights(groupId: number, viewerId: number): Promise<Nigh
       status: r.status as "scheduled" | "watched",
       watchDate: r.watchDate,
       overrideReason: r.overrideReason,
+      selector: r.overrideReason ? null : r.selector,
       movie: { id: r.movieId, title: r.title, year: r.year, posterPath: r.posterPath },
       pickedBy: picker?.name ?? null,
       avgRating: unlocked && rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null,
