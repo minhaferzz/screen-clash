@@ -11,7 +11,7 @@ export const FAMILIES: Record<Family, { icon: string; name: string; blurb: strin
   together: { icon: "🗳", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
 };
 
-export type SelectorId = "wheel" | "headToHead";
+export type SelectorId = "wheel" | "headToHead" | "mystery";
 
 export type Selector = {
   id: SelectorId;
@@ -60,6 +60,19 @@ export const SELECTORS: Record<SelectorId, Selector> = {
     pickBadge: "Bracket winner",
     noun: "the bracket",
     bestFor: "Any number of movies",
+  },
+  mystery: {
+    id: "mystery",
+    family: "together",
+    name: "Mystery pick",
+    blurb: "Every movie hides behind a numbered door. Call a door blind and see what you got.",
+    href: "/night/mystery",
+    running: "Mystery pick",
+    chosen: "Behind the door",
+    goLabel: "To the doors",
+    pickBadge: "Behind the door",
+    noun: "the doors",
+    bestFor: "A handful of movies",
   },
 };
 

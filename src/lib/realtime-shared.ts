@@ -34,6 +34,16 @@ export type CycleEvent =
       cycleId: number;
       matchupId: number | null;
     }
+  | {
+      /** Mystery pick: someone opened a door */
+      type: "door";
+      cycleId: number;
+      door: number;
+      movieId: number;
+      /** The game is over: the pick is known */
+      done: boolean;
+      by: string;
+    }
   | { type: "undo"; cycleId: number; by: string }
   | { type: "reset"; cycleId: number; by: string }
   | { type: "nominations"; cycleId: number }

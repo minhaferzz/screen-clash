@@ -20,8 +20,31 @@ export function BracketIcon({ className = "size-[1.15em]" }: { className?: strin
   );
 }
 
+/** A line-drawn door, ajar, with a question mark behind it. */
+export function DoorIcon({ className = "size-[1.15em]" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <path d="M4 21h16M6 21V3h12v18" />
+      <path d="M6 3l6 2v18" fill="currentColor" fillOpacity="0.25" />
+      <path d="M13.6 9.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.8.6-.8 1.1v.4" strokeWidth="1.4" />
+      <circle cx="15.2" cy="14.6" r="0.7" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="13" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** Each selector's icon, drawn in currentColor. */
 export function SelectorIcon({ id, className }: { id: SelectorId; className?: string }) {
   if (id === "headToHead") return <BracketIcon className={className} />;
+  if (id === "mystery") return <DoorIcon className={className} />;
   return <WheelIcon className={className} />;
 }

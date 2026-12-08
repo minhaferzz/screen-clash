@@ -10,6 +10,7 @@ import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
 import { SELECTORS, isSelectorId, type SelectorId } from "@/lib/selectors";
 import { createBracket } from "@/lib/bracket";
+import { createDoors } from "@/lib/doors";
 
 export type ActionResult = { error?: string };
 
@@ -151,6 +152,9 @@ export async function startChoosing(
     if (selector === "headToHead") {
       // Two nominees make a bracket that's just the final.
       await createBracket(tx, cycleId);
+    } else if (selector === "mystery") {
+      await createDoors(tx, cycleId);
+      await tx.update(cycles).set({ selectorMode: "pick" }).where(eq(cycles.id, cycleId));
     }
     return null;
   });
@@ -287,6 +291,7 @@ export async function resetRound(cycleId: number): Promise<ActionResult> {
     }
     await tx.update(spins).set({ undone: true }).where(eq(spins.cycleId, cycleId));
     await tx.delete(schema.matchups).where(eq(schema.matchups.cycleId, cycleId));
+    await tx.delete(schema.doors).where(eq(schema.doors.cycleId, cycleId));
     await tx
       .update(nominations)
       .set({ eliminatedRound: null })

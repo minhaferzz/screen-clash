@@ -50,6 +50,13 @@
       "when": 1796716625231,
       "tag": "0006_live_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796716998029,
+      "tag": "0007_mystery_pick",
+      "breakpoints": true
     }
   ]
 }

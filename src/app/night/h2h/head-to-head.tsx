@@ -21,8 +21,8 @@ import { castVote, pickWinner, setLiveVotes, showVotes, undoPick } from "./actio
 import { VotePanel } from "./vote-panel";
 import { MatchupStage, type Decision } from "./matchup-stage";
 import { BracketView } from "./bracket-view";
-import { HouseRules } from "./house-rules";
-import { Champion } from "./champion";
+import { HouseRules, RuleSwitch } from "../shared/house-rules";
+import { Champion } from "../shared/champion";
 
 type MatchupEvent = Extract<CycleEvent, { type: "matchup" }>;
 
@@ -181,6 +181,7 @@ export function HeadToHead({
     <div className="mt-6 space-y-8 sm:mt-8">
       {winner ? (
         <Champion
+          title="The bracket has chosen"
           movie={winner}
           onObjection={() => objection(winner)}
           onReveal={() => setOverlay({ kind: "reveal", movie: winner, stage: "reveal" })}
@@ -235,8 +236,7 @@ export function HeadToHead({
         />
         <aside className="min-w-0 space-y-4 text-sm">
           <HouseRules
-            liveVotes={liveVotes}
-            onLiveVotes={(on) => void act(() => setLiveVotes(cycleId, on))}
+            noun="the bracket"
             canUndo={decidedCount > 0}
             disabled={busy || showing !== null}
             onUndo={() => {
@@ -250,7 +250,19 @@ export function HeadToHead({
                 return out;
               })
             }
-          />
+          >
+            <RuleSwitch
+              label="Live votes"
+              hint={
+                liveVotes
+                  ? "Everyone votes, then someone calls it"
+                  : "Tapping a poster picks the winner"
+              }
+              on={liveVotes}
+              disabled={busy || showing !== null}
+              onChange={(on) => void act(() => setLiveVotes(cycleId, on))}
+            />
+          </HouseRules>
           <p className="flex items-center gap-2 px-1 text-xs text-muted">
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-emerald-400" : "bg-muted"}`}

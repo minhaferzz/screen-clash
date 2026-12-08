@@ -144,6 +144,8 @@ export const cycles = pgTable(
      * close; null while they're open, or if the movie was picked without a selector.
      */
     selector: text(),
+    /** A selector's own option, e.g. mystery pick's "pick" (chosen door wins) or "knockout" */
+    selectorMode: text(),
     /** Head to head: everyone votes on each matchup before someone taps the winner */
     liveVotes: boolean().notNull().default(true),
     /** What the selector landed on */
@@ -242,6 +244,26 @@ export const matchupVotes = pgTable(
     votedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.matchupId, t.userId] })],
+);
+
+/**
+ * Mystery pick: each nominee hides behind a numbered door, shuffled when the selector
+ * starts. A door is opened once; who opened it and when.
+ */
+export const doors = pgTable(
+  "doors",
+  {
+    cycleId: integer()
+      .notNull()
+      .references(() => cycles.id, { onDelete: "cascade" }),
+    number: integer().notNull(),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id),
+    openedBy: integer().references(() => users.id, { onDelete: "set null" }),
+    openedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.cycleId, t.number] })],
 );
 
 // ── Watching ───────────────────────────────────────────────────────────────

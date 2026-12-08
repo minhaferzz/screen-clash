@@ -6,10 +6,13 @@ import type { StageMovie } from "../spin/stage";
 
 /** The last movie standing, after the reveal. */
 export function Champion({
+  title,
   movie,
   onObjection,
   onReveal,
 }: {
+  /** e.g. "The bracket has chosen" */
+  title: string;
   movie: StageMovie;
   onObjection: () => void;
   onReveal: () => void;
@@ -25,7 +28,7 @@ export function Champion({
         />
       </button>
       <div>
-        <p className="text-sm uppercase tracking-widest text-gold">The bracket has chosen</p>
+        <p className="text-sm uppercase tracking-widest text-gold">{title}</p>
         <p className="font-display text-4xl leading-none tracking-wide sm:text-5xl">
           {movie.title}
         </p>
