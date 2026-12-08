@@ -1,71 +1,182 @@
-# Screen Clash
+<p align="center">
+  <img src="docs/brand/reel.svg" alt="Screen Clash logo" width="120">
+</p>
 
-Movie-night picker for a friend group, however often you meet. See [PLAN.md](PLAN.md) for the roadmap.
+<h1 align="center">Screen Clash</h1>
 
-**Phase 2a (done):** rounds per movie night (named by date), nominations, a live-synced elimination wheel (undo, re-spin, reset), and a lock-in screen that can override the wheel.
+<p align="center">
+  Pick, watch, rate, and award your movie nights.<br>
+  A self-hosted movie-night picker for friend groups, however often you meet.
+</p>
 
-**Phase 1 (done):** Next.js + Postgres in Docker, Cloudflare Access sign-in, group + invite links, TMDB search with a local cache of movies, cast and directors.
+<p align="center">
+  <img src="docs/screenshots/home.jpg" alt="Home screen with the next movie night and library" width="900">
+</p>
 
-## Local development
+## Features
+
+- **Movie night rounds & nominations** — Search movies via TMDB with local caching (details, cast, directors), enforce per-person nomination caps, and optionally send picks straight to Radarr.
+- **Six live-synced picker games** — Every screen stays in sync over Socket.IO so everyone watches the same show on their own device:
+  - **Leave it to chance:** *The Showdown* (elimination wheel), *The Race*, *Prize Drop*, and *Hot Potato*.
+  - **Decide together:** *Head to Head* (bracket with hidden-tally live votes) and *Mystery Pick* (numbered doors).
+  - Includes animated knockout exits, synthesized sound, undo/re-spin, per-viewer intensity/mute controls, and an **OBJECTION** override so the group always has the final call.
+- **Watch log, ratings & stats** — Track what you watched and who attended, submit 1–10 ratings and notes (others' scores stay hidden until you submit yours), and explore group and member stats over time.
+- **Private & self-hosted** — Built for a single friend group with invite links, admin roles, and Cloudflare Access JWT verification in production.
+
+See [PLAN.md](PLAN.md) for the full design and roadmap (including upcoming year-end awards).
+
+## Screenshots
+
+Once nominations close, choose how tonight's movie gets picked. Every game runs live over Socket.IO — the server decides each outcome so everyone watches the same show in sync.
+
+| The Showdown | Head to Head |
+| :---: | :---: |
+| ![Elimination wheel with one movie knocked out](docs/screenshots/game-showdown.jpg) | ![Two posters face off with hidden live votes](docs/screenshots/game-head-to-head.jpg) |
+
+<details>
+<summary><strong>See all 6 games &amp; more screenshots</strong></summary>
+
+### Game Picker & More Games
+
+<p align="center">
+  <img src="docs/screenshots/game-picker.jpg" alt="Game picker: Leave it to chance or Decide together" width="760">
+</p>
+
+| The Race | Hot Potato |
+| :---: | :---: |
+| ![Posters crossing the finish line, last place out](docs/screenshots/game-race.jpg) | ![The fuse blows up on a poster](docs/screenshots/game-hot-potato.jpg) |
+| **Prize Drop** | **Mystery Pick** |
+| ![A token bouncing down the peg board](docs/screenshots/game-prize-drop.jpg) | ![Numbered doors, two opened and out](docs/screenshots/game-mystery-pick.jpg) |
+
+### Around the App
+
+| This round: nominees & winner | Rating a movie night |
+| :---: | :---: |
+| ![Nominees knocked out round by round](docs/screenshots/night.jpg) | ![Rating The Matrix with attendance](docs/screenshots/rate.jpg) |
+| **Movie page (TMDB + group reviews)** | **Group stats** |
+| ![Pulp Fiction with cast](docs/screenshots/movie.jpg) | ![Stats with scores over time](docs/screenshots/stats.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.jpg" alt="Home screen on mobile" width="240">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/night-mobile.jpg" alt="This round on mobile" width="240">
+</p>
+
+</details>
+
+<sub>Screenshots captured from the included demo dataset (<code>npm run seed:demo</code>).</sub>
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Realtime | Custom Node server (`server.ts`) + Socket.IO |
+| Database | PostgreSQL 16 + Drizzle ORM (auto-migrated on startup) |
+| Auth | Cloudflare Access JWT verification (`jose`) in prod; `/dev-login` locally |
+| Movie Data | TMDB API (cached locally in Postgres) |
+| Packaging | Multi-stage Docker image (Node 24 Alpine) + Docker Compose |
+
+## Local Development
+
+### Prerequisites
+
+- **Node.js 24+** (matches the `node:24-alpine` container)
+- **Docker** and **Docker Compose** (for PostgreSQL)
+- A free **[TMDB API key](https://www.themoviedb.org/settings/api)** (either the v3 API Key or v4 Read Access Token works)
+
+### Quick Start
 
 ```bash
-cp .env.example .env        # set TMDB_API_KEY and a POSTGRES_PASSWORD (also in DATABASE_URL)
-docker compose up -d db     # Postgres on localhost:5432
+# 1. Configure environment variables
+cp .env.example .env
+# Edit .env and set TMDB_API_KEY (and POSTGRES_PASSWORD / DATABASE_URL if desired)
+
+# 2. Start PostgreSQL on localhost:5432
+docker compose up -d db
+
+# 3. Install dependencies and start the dev server
 npm install
-npm run dev                 # http://localhost:3000 (Next.js + Socket.IO via server.ts)
+npm run dev
 ```
 
-`server.ts` isn't hot-reloaded: restart `npm run dev` after changing it or `src/server/`.
+Open **http://localhost:3000**. Database migrations apply automatically on startup.
 
-With `AUTH_MODE=dev` you sign in at `/dev-login` with any email. Use a second email
-(e.g. in a private window) to test as another member. Migrations apply automatically on startup.
+### Signing In Locally
 
-### Demo data
+With `AUTH_MODE=dev` (the default in `.env.example`), visit `/dev-login` and sign in with any email address:
+
+- The first user to sign in creates the group and becomes an admin.
+- Open a private/incognito window and sign in with a second email to test multi-user flows (invite links, live voting, synced games).
+
+### Running with Demo Data
+
+Want a populated instance right away? Spin up the isolated demo database on port `3010`:
 
 ```bash
-npm run seed:demo           # creates + fills a separate movienight_demo database
-npm run dev:demo            # http://localhost:3010 against it; sign in as alex@demo.test
+npm run seed:demo   # creates and seeds a separate `movienight_demo` database
+npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test)
 ```
 
-The seed only writes to a database whose name contains "demo", and refuses one that already
-has a group (drop it to reseed: `docker compose exec db dropdb -U movienight movienight_demo`).
-Dev-login cookies are shared across localhost ports, so signing in on one server signs you in on both.
+> **Notes:**
+> - `seed:demo` only writes to a database whose name contains `demo` and refuses to overwrite an existing group. To reset it, drop the DB and re-seed:
+>   ```bash
+>   docker compose exec db dropdb -U movienight movienight_demo
+>   npm run seed:demo
+>   ```
+> - Dev-login cookies are shared across `localhost` ports, so signing in on `:3000` also signs you in on `:3010`.
 
-Changing the schema (`src/db/schema.ts`): run `npm run db:generate` and commit the new file in `drizzle/`.
+## Developer Guide
 
-## Deploying on Unraid
+### Project Structure
 
-1. Copy the repo to the server (e.g. `/mnt/user/appdata/screen-clash/src`), or pull it with git.
-2. Create `.env` there from `.env.example`:
-   - `AUTH_MODE=cloudflare`
-   - `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` (see below)
-   - `TMDB_API_KEY`, a strong `POSTGRES_PASSWORD`
-   - `DATA_DIR=/mnt/user/appdata/screen-clash`
-   - `APP_URL=https://movies.yourdomain.com`
-3. With the Compose Manager plugin (or a shell): `docker compose up -d --build`.
-4. Point your Cloudflare Tunnel public hostname at `http://<unraid-ip>:3000`
-   (or `http://screen-clash-app-1:3000` if `cloudflared` shares a Docker network).
-
-### Cloudflare Access
-
-1. Zero Trust → Access → Applications → **Add a self-hosted application** for your hostname.
-2. Policy: **Allow** → Include → *Emails* → your friends' addresses.
-3. Copy the application's **AUD tag** into `CF_ACCESS_AUD`, and your team domain
-   (`<team>.cloudflareaccess.com`) into `CF_ACCESS_TEAM_DOMAIN`.
-
-The app verifies the signed `Cf-Access-Jwt-Assertion` header on every request, so it can't be
-spoofed even from your LAN. The first person to open the app creates the group and becomes
-admin; everyone else joins via the invite link (Settings, or "Copy invite link" on the home page).
-Admins can make other members admins under Settings → Admins; the group always keeps at least one.
-
-### Backups
-
-```bash
-docker exec screen-clash-db-1 pg_dump -U movienight movienight | gzip > /mnt/user/backups/screen-clash-$(date +%F).sql.gz
+```text
+├── server.ts               # Custom Next.js + Socket.IO HTTP server
+├── src/
+│   ├── app/                # Next.js App Router pages & server actions
+│   │   └── night/          # Picker games (spin, race, drop, potato, h2h, mystery) + shared/
+│   ├── components/         # Shared UI components
+│   ├── db/                 # Drizzle schema (schema.ts), client, and migration runner
+│   ├── lib/                # Auth, TMDB client, Radarr integration, domain helpers
+│   ├── server/             # Socket.IO room & event handlers
+│   └── instrumentation.ts  # Runs Drizzle migrations automatically on startup
+├── drizzle/                # Generated SQL migrations
+├── scripts/                # Demo & history seed scripts
+├── deploy/                 # Production Compose file, .env.example, backup & restore scripts
+└── docs/                   # Deployment guide, brand assets, and screenshots
 ```
 
-Run that nightly from the User Scripts plugin. Everything lives in Postgres, profile photos
-included (small WebP squares in the `avatars` table), so the dump is a complete backup.
+### Common Commands
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Next.js + Socket.IO dev server on `:3000` |
+| `npm run dev:demo` | Start dev server against `movienight_demo` on `:3010` |
+| `npm run seed:demo` | Create and populate the `movienight_demo` database |
+| `npm run db:generate` | Generate a new Drizzle SQL migration after editing `src/db/schema.ts` |
+| `npm run db:studio` | Open Drizzle Studio to browse the database |
+| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Build Next.js and bundle `server.ts` to `dist/server.mjs` |
+
+### Good to Know
+
+- **Custom server hot reload:** Changes to `server.ts` or `src/server/` are not hot-reloaded — restart `npm run dev` after editing them.
+- **Database migrations:** Edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new migration files in `drizzle/`. They are applied automatically when the server starts.
+- **Optional Radarr integration:** Set `RADARR_URL` and `RADARR_API_KEY` in `.env` to let admins send movies directly to Radarr.
+
+## Deployment
+
+Screen Clash is designed to run via Docker Compose (e.g., on Unraid or any Docker host) behind a **Cloudflare Tunnel** and **Cloudflare Access** email allow-list.
+
+- **Recommended (prebuilt GHCR image + backup/restore scripts):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, `deploy/docker-compose.yml`, and automated nightly backups (`deploy/backup.sh` / `deploy/restore.sh`).
+- **Build from source:** You can also deploy directly from a cloned repo using the root `docker-compose.yml`:
+  ```bash
+  cp .env.example .env   # set AUTH_MODE=cloudflare, CF_ACCESS_*, TMDB_API_KEY, POSTGRES_PASSWORD, APP_URL
+  docker compose up -d --build
+  ```
+
+Everything — including user avatars (stored as WebP in Postgres) — lives in the database, so a single `pg_dump` is a complete backup.
 
 ## License
 
