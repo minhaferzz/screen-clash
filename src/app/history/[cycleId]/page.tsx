@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -48,9 +49,7 @@ export default async function NightPage({ params }: PageProps<"/history/[cycleId
           />
         )}
         <main className="mx-auto w-full max-w-5xl space-y-10 px-6 py-10">
-          <Link href="/history" className="text-sm text-muted hover:text-foreground">
-            ← Watch log
-          </Link>
+          <BackLink href="/history">Watch log</BackLink>
 
           <header className="flex flex-col gap-6 sm:flex-row">
             {/* eslint-disable-next-line @next/next/no-img-element */}
