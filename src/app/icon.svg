@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 12.5 136 136">
+  <path d="M108 120 Q130 140 150 128" fill="none" stroke="#f5b82e" stroke-width="8" stroke-linecap="round"/>
+  <path fill="#f5b82e" fill-rule="evenodd" d="M26 78a54 54 0 1 0 108 0a54 54 0 1 0-108 0Z M68 48a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z M96.5 68.7a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z M85.6 102.3a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z M50.4 102.3a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z M39.5 68.7a12 12 0 1 0 24 0a12 12 0 1 0-24 0Z"/>
+  <polygon points="87,62 72,80 80,80 76,94 90,76 82,76" fill="#e23b44"/>
+</svg>
