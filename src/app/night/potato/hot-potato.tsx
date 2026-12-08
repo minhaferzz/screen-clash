@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
-import { FaceOff, Objection, WinnerReveal, type StageMovie } from "../spin/stage";
+import type { StageMovie } from "../spin/stage";
 import { sfx, unlockAudio } from "../spin/sfx";
 import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settings";
-import { ShowSettingsCard } from "../spin/show-settings-card";
-import { HouseRules } from "../shared/house-rules";
-import { KnockoutLog } from "../shared/knockout-log";
 import { Champion } from "../shared/champion";
-import { resetRound, spin, undoSpin, type SpinResult } from "../actions";
+import { ChanceAside } from "../shared/chance-aside";
+import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
+import { spin, type SpinResult } from "../actions";
 import { PotatoRing } from "./potato-ring";
 import { hopDelays, hopPath, hopsOf } from "./path";
+import { useSequence } from "../shared/use-sequence";
 
 type SpinEvent = Extract<CycleEvent, { type: "spin" }>;
 type Movie = StageMovie & { eliminatedRound: number | null };
@@ -34,11 +34,6 @@ type Show = {
   boom: number | null;
   round: number;
 };
-
-type Overlay =
-  | { kind: "faceoff"; a: StageMovie; b: StageMovie }
-  | { kind: "reveal"; movie: StageMovie; stage: "drumroll" | "reveal" }
-  | { kind: "objection"; movie: StageMovie };
 
 /**
  * Hot potato: the nominees sit in a circle and a lit bomb hops between them, faster and
@@ -65,49 +60,18 @@ export function HotPotato({
 
   const [show, setShow] = useState<Show | null>(null);
   const [banner, setBanner] = useState<{ title: string; sub: string } | null>(null);
-  const [overlay, setOverlay] = useState<Overlay | null>(null);
+  const { overlay, setOverlay, objection } = useStageOverlay();
   const [shake, setShake] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const seen = useRef(new Set<number>());
 
-  // A cancellable, skippable sequence, like the spinner's.
-  const showId = useRef(0);
-  const skipping = useRef(false);
-  const pending = useRef(new Set<() => void>());
-  const flush = () => {
-    const all = [...pending.current];
-    pending.current.clear();
-    all.forEach((r) => r());
-  };
-  const cancel = () => {
-    showId.current++;
-    flush();
-  };
-  const alive = (id: number) => showId.current === id;
-  function wait(id: number, ms: number) {
-    return new Promise<boolean>((resolve) => {
-      if (skipping.current || ms <= 0) return resolve(alive(id));
-      const done = () => {
-        clearTimeout(t);
-        pending.current.delete(done);
-        resolve(alive(id));
-      };
-      const t = window.setTimeout(done, ms);
-      pending.current.add(done);
-    });
-  }
-  const fx = (f: () => void) => {
-    if (!skipping.current) f();
-  };
+  const seq = useSequence();
+  const { wait, fx } = seq;
   useEffect(() => {
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock);
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      cancel();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => window.removeEventListener("pointerdown", unlock);
   }, []);
 
   async function play(e: SpinEvent) {
@@ -119,9 +83,7 @@ export function HotPotato({
       router.refresh();
       return;
     }
-    cancel();
-    const id = showId.current;
-    skipping.current = false;
+    const id = seq.begin();
     const movies = lineup as Movie[];
     const loser = movies[k];
     const intensity = effectiveIntensity(settingsRef.current);
@@ -129,6 +91,8 @@ export function HotPotato({
     const pace = PACE[intensity];
     setBanner(null);
     setOverlay(null);
+    // Up front, so the board and the log don't give the result away during the face-off.
+    setShow({ lineup: movies, at: null, hopMs: 0, boom: null, round: e.round });
 
     // Final two: face-off first.
     if (I.faceOff && movies.length === 2) {
@@ -166,7 +130,7 @@ export function HotPotato({
     if (movies.length === 2) {
       const winner = movies[1 - k];
       setBanner(null);
-      if (I.drumroll && !skipping.current) {
+      if (I.drumroll && !seq.isSkipping()) {
         setOverlay({ kind: "reveal", movie: winner, stage: "drumroll" });
         sfx.drumroll(I.drumroll);
         if (!(await wait(id, I.drumroll * 1000))) return;
@@ -177,13 +141,13 @@ export function HotPotato({
       if (!(await wait(id, BANNER_MS))) return;
       setBanner(null);
     }
-    skipping.current = false;
+    seq.end();
   }
 
   const connected = useCycleEvents(cycleId, (e) => {
     if (e.type === "spin") void play(e);
     else {
-      cancel();
+      seq.cancel();
       setShow(null);
       setBanner(null);
       setOverlay(null);
@@ -201,14 +165,6 @@ export function HotPotato({
     } finally {
       setBusy(false);
     }
-  }
-
-  function objection(movie: StageMovie) {
-    unlockAudio();
-    sfx.scratch();
-    window.setTimeout(() => sfx.stamp(), 250);
-    setOverlay({ kind: "objection", movie });
-    window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
   }
 
   const playing = show !== null || (overlay !== null && overlay.kind !== "reveal");
@@ -260,13 +216,7 @@ export function HotPotato({
 
         {!winner &&
           (playing ? (
-            <button
-              className="btn-ghost mt-6 px-6"
-              onClick={() => {
-                skipping.current = true;
-                flush();
-              }}
-            >
+            <button className="btn-ghost mt-6 px-6" onClick={seq.skip}>
               Skip to the result ⏭
             </button>
           ) : (
@@ -284,46 +234,26 @@ export function HotPotato({
         {error && <p className="mt-3 text-sm text-marquee">{error}</p>}
       </div>
 
-      <aside className="min-w-0 space-y-4 text-sm">
-        <KnockoutLog
-          log={shownLog}
-          total={nominees.length - 1}
-          connected={connected}
-          emptyText="Nobody yet. Light the fuse."
-          liveText="Live: everyone sees the same fuse"
-        />
-        <HouseRules
-          noun="the potato"
-          canUndo={log.length > 0}
-          disabled={busy || playing}
-          onUndo={() => {
-            seen.current.clear();
-            void act(() => undoSpin(cycleId));
-          }}
-          onReset={() =>
-            void act(async () => {
-              const out = await resetRound(cycleId);
-              if (!out.error) router.push("/night");
-              return out;
-            })
-          }
-        />
-        <ShowSettingsCard />
-      </aside>
+      <ChanceAside
+        cycleId={cycleId}
+        noun="the potato"
+        log={shownLog}
+        total={nominees.length - 1}
+        connected={connected}
+        emptyText="Nobody yet. Light the fuse."
+        liveText="Live: everyone sees the same fuse"
+        disabled={busy || playing}
+        act={(run) => void act(run)}
+        onUndo={() => seen.current.clear()}
+      />
 
-      {overlay?.kind === "faceoff" && <FaceOff a={overlay.a} b={overlay.b} />}
-      {overlay?.kind === "objection" && <Objection movie={overlay.movie} />}
-      {overlay?.kind === "reveal" && (
-        <WinnerReveal
-          movie={overlay.movie}
-          stage={overlay.stage}
-          title="Last one standing"
-          curtains={TIMING[effectiveIntensity(settings)].curtains}
-          onLock={() => router.push("/night/lock")}
-          onObjection={() => objection(overlay.movie)}
-          onClose={() => setOverlay(null)}
-        />
-      )}
+      <StageOverlays
+        overlay={overlay}
+        title="Last one standing"
+        curtains={TIMING[effectiveIntensity(settings)].curtains}
+        onClose={() => setOverlay(null)}
+        onObjection={objection}
+      />
     </div>
   );
 }

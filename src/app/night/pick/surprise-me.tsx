@@ -66,7 +66,7 @@ export function SurpriseMe({
 
   const shown = landed ?? rolling;
   return (
-    <div className="card flex flex-col items-center gap-3 border-dashed p-5 text-center">
+    <div className="card flex h-full flex-col items-center justify-center gap-3 border-dashed p-5 text-center">
       {shown ? (
         <>
           <SelectorIcon id={shown} className={`size-10 ${landed ? "text-gold" : "text-muted"}`} />

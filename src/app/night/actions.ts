@@ -12,6 +12,7 @@ import {
   SELECTORS,
   SELECTOR_LIST,
   isSelectorId,
+  selectorOf,
   type Family,
   type SelectorId,
 } from "@/lib/selectors";
@@ -214,7 +215,8 @@ export async function spin(cycleId: number): Promise<SpinResult> {
       .orderBy(desc(spins.round))
       .limit(1);
     if (last && Date.now() - last.createdAt.getTime() < SPIN_COOLDOWN_MS) {
-      return { error: "The wheel is still spinning!" };
+      const noun = selectorOf(cycle).noun;
+      return { error: `${noun[0].toUpperCase()}${noun.slice(1)} is still going!` };
     }
 
     const left = await tx
@@ -227,10 +229,13 @@ export async function spin(cycleId: number): Promise<SpinResult> {
     const loser = left[randomInt(left.length)];
     const round = (last?.round ?? 0) + 1;
     // The wheel: which exit animation. Hot potato: how many times the fuse jumps.
+    // Prize drop: nothing (its bounces come from the round's id).
     const variant =
       cycle.selector === "hotPotato"
         ? `hops:${HOPS_MIN + randomInt(HOPS_SPREAD)}`
-        : VARIANTS[randomInt(VARIANTS.length)];
+        : cycle.selector === "prizeDrop"
+          ? "drop"
+          : VARIANTS[randomInt(VARIANTS.length)];
 
     await tx
       .update(nominations)

@@ -64,10 +64,42 @@ export function FuseIcon({ className = "size-[1.15em]" }: { className?: string }
   );
 }
 
+/** A line-drawn peg board with a token falling into a slot. */
+export function PegsIcon({ className = "size-[1.15em]" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <path d="M3 15v6h18v-6M9 17v4M15 17v4" />
+      {[
+        [6, 6],
+        [12, 6],
+        [18, 6],
+        [9, 10],
+        [15, 10],
+        [6, 14],
+        [12, 14],
+        [18, 14],
+      ].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="0.9" fill="currentColor" stroke="none" />
+      ))}
+      <circle cx="12" cy="2.6" r="1.6" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** Each selector's icon, drawn in currentColor. */
 export function SelectorIcon({ id, className }: { id: SelectorId; className?: string }) {
   if (id === "headToHead") return <BracketIcon className={className} />;
   if (id === "mystery") return <DoorIcon className={className} />;
   if (id === "hotPotato") return <FuseIcon className={className} />;
+  if (id === "prizeDrop") return <PegsIcon className={className} />;
   return <WheelIcon className={className} />;
 }

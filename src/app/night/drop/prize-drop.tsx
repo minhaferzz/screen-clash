@@ -1,0 +1,247 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useCycleEvents } from "@/lib/use-cycle-events";
+import type { CycleEvent } from "@/lib/realtime-shared";
+import type { StageMovie } from "../spin/stage";
+import { sfx, unlockAudio } from "../spin/sfx";
+import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settings";
+import { Champion } from "../shared/champion";
+import { ChanceAside } from "../shared/chance-aside";
+import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
+import { useSequence } from "../shared/use-sequence";
+import { spin, type SpinResult } from "../actions";
+import { PegBoard } from "./peg-board";
+import { PEG_ROWS, dropPath } from "./path";
+
+type SpinEvent = Extract<CycleEvent, { type: "spin" }>;
+type Movie = StageMovie & { eliminatedRound: number | null };
+
+/** How long each bounce takes, by intensity. */
+const STEP_MS = { chill: 160, normal: 330, hollywood: 420 };
+const OUT_MS = 1100;
+const BANNER_MS = 1500;
+
+type Show = {
+  lineup: Movie[];
+  token: { x: number; row: number } | null;
+  out: number | null;
+  round: number;
+};
+
+/**
+ * Prize drop: a token bounces down a board of pegs into one of the slots along the
+ * bottom, and that movie is out. The server decides the slot (each drop is stored as a
+ * spin); the bounces come from the drop's id, so every screen plays the same fall.
+ */
+export function PrizeDrop({
+  cycleId,
+  nominees,
+  log,
+}: {
+  cycleId: number;
+  nominees: Movie[];
+  log: { id: number; round: number; title: string }[];
+}) {
+  const router = useRouter();
+  const byId = new Map(nominees.map((n) => [n.movieId, n]));
+  const remaining = nominees.filter((n) => n.eliminatedRound === null);
+  const settings = useShowSettings();
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  const [show, setShow] = useState<Show | null>(null);
+  const [stepMs, setStepMs] = useState(STEP_MS.normal);
+  const [banner, setBanner] = useState<{ title: string; sub: string } | null>(null);
+  const { overlay, setOverlay, objection } = useStageOverlay();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const seen = useRef(new Set<number>());
+
+  const seq = useSequence();
+  const { wait, fx } = seq;
+  useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock);
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  async function play(e: SpinEvent) {
+    if (seen.current.has(e.spinId)) return;
+    seen.current.add(e.spinId);
+    const lineup = e.wheel.map((id) => byId.get(id));
+    const k = e.wheel.indexOf(e.eliminatedMovieId);
+    if (lineup.some((m) => !m) || k < 0) {
+      router.refresh();
+      return;
+    }
+    const id = seq.begin();
+    const movies = lineup as Movie[];
+    const loser = movies[k];
+    const intensity = effectiveIntensity(settingsRef.current);
+    const I = TIMING[intensity];
+    const step = STEP_MS[intensity];
+    setBanner(null);
+    setOverlay(null);
+    // Up front, so the board and the log don't give the result away during the face-off.
+    setShow({ lineup: movies, token: null, out: null, round: e.round });
+
+    // Final two: face-off first.
+    if (I.faceOff && movies.length === 2) {
+      setOverlay({ kind: "faceoff", a: movies[0], b: movies[1] });
+      fx(() => sfx.heartbeat());
+      if (!(await wait(id, I.faceOff))) return;
+      setOverlay(null);
+    }
+
+    // The token appears above the board, then bounces down peg by peg.
+    const xs = dropPath(movies.length, k, e.spinId);
+    setStepMs(0);
+    setShow({ lineup: movies, token: { x: xs[0], row: -1 }, out: null, round: e.round });
+    if (!(await wait(id, 350))) return;
+    setStepMs(step);
+    for (let row = 0; row <= PEG_ROWS; row++) {
+      setShow((s) => s && { ...s, token: { x: xs[row], row } });
+      if (row < PEG_ROWS) fx(() => sfx.tick());
+      if (!(await wait(id, step))) return;
+    }
+
+    // Into the slot: that one's out.
+    setShow((s) => s && { ...s, token: null, out: k });
+    fx(() => sfx.trapdoor());
+    setBanner({ title: `${loser.title} is out`, sub: `Sorry, ${loser.nominatedBy}` });
+    if (!(await wait(id, OUT_MS))) return;
+    setShow(null);
+    router.refresh();
+
+    // One left: the reveal.
+    if (movies.length === 2) {
+      const winner = movies[1 - k];
+      setBanner(null);
+      if (I.drumroll && !seq.isSkipping()) {
+        setOverlay({ kind: "reveal", movie: winner, stage: "drumroll" });
+        sfx.drumroll(I.drumroll);
+        if (!(await wait(id, I.drumroll * 1000))) return;
+      }
+      setOverlay({ kind: "reveal", movie: winner, stage: "reveal" });
+      fx(() => sfx.fanfare());
+    } else {
+      if (!(await wait(id, BANNER_MS))) return;
+      setBanner(null);
+    }
+    seq.end();
+  }
+
+  const connected = useCycleEvents(cycleId, (e) => {
+    if (e.type === "spin") void play(e);
+    else {
+      seq.cancel();
+      setShow(null);
+      setBanner(null);
+      setOverlay(null);
+      router.refresh();
+    }
+  });
+
+  async function act(run: () => Promise<SpinResult | { error?: string }>) {
+    setError(null);
+    setBusy(true);
+    try {
+      const out = await run();
+      if (out.error) setError(out.error);
+      if ("event" in out && out.event) void play(out.event);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const playing = show !== null || (overlay !== null && overlay.kind !== "reveal");
+  const winner = !show && remaining.length === 1 && log.length > 0 ? remaining[0] : null;
+  // The server answers before the token lands: don't spoil it in the log.
+  const shownLog = show ? log.filter((l) => l.round < show.round) : log;
+
+  return (
+    <div className="mt-6 grid gap-10 sm:mt-8 lg:grid-cols-[1fr_280px]">
+      <div className="flex flex-col items-center">
+        {winner && !overlay ? (
+          <Champion
+            title="The board has spoken"
+            movie={winner}
+            onObjection={() => objection(winner)}
+            onReveal={() => setOverlay({ kind: "reveal", movie: winner, stage: "reveal" })}
+          />
+        ) : (
+          <>
+            <div className="mb-4 flex min-h-16 flex-col items-center justify-center text-center">
+              {banner ? (
+                <div className="slam-in">
+                  <p className="font-display text-2xl leading-tight tracking-wide text-marquee sm:text-4xl">
+                    {banner.title}
+                  </p>
+                  <p className="mt-1 text-xs text-muted sm:text-sm">{banner.sub}</p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  {show
+                    ? "Where will it land?"
+                    : remaining.length >= 2
+                      ? `${remaining.length} still in. Drop the token.`
+                      : "Need at least two nominees."}
+                </p>
+              )}
+            </div>
+            <PegBoard
+              movies={show ? show.lineup : remaining}
+              token={show?.token ?? null}
+              stepMs={stepMs}
+              out={show?.out ?? null}
+            />
+          </>
+        )}
+
+        {!winner &&
+          (playing ? (
+            <button className="btn-ghost mt-6 px-6" onClick={seq.skip}>
+              Skip to the result ⏭
+            </button>
+          ) : (
+            <button
+              className="btn-primary mt-6 px-8 py-3 font-display text-2xl tracking-widest"
+              disabled={busy || remaining.length < 2}
+              onClick={() => {
+                unlockAudio();
+                void act(() => spin(cycleId));
+              }}
+            >
+              Drop the token
+            </button>
+          ))}
+        {error && <p className="mt-3 text-sm text-marquee">{error}</p>}
+      </div>
+
+      <ChanceAside
+        cycleId={cycleId}
+        noun="the board"
+        log={shownLog}
+        total={nominees.length - 1}
+        connected={connected}
+        emptyText="Nobody yet. Drop the token."
+        liveText="Live: everyone sees the same drop"
+        disabled={busy || playing}
+        act={(run) => void act(run)}
+        onUndo={() => seen.current.clear()}
+      />
+
+      <StageOverlays
+        overlay={overlay}
+        title="The board has spoken"
+        curtains={TIMING[effectiveIntensity(settings)].curtains}
+        onClose={() => setOverlay(null)}
+        onObjection={objection}
+      />
+    </div>
+  );
+}

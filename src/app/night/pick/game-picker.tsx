@@ -74,7 +74,7 @@ export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: n
           </li>
         ))}
         {games.length > 1 && (
-          <li className="sm:col-span-2">
+          <li className={games.length % 2 === 0 ? "sm:col-span-2" : ""}>
             <SurpriseMe cycleId={cycleId} family={family} disabled={nominees < 2} />
           </li>
         )}

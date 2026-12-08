@@ -11,7 +11,7 @@ export const FAMILIES: Record<Family, { icon: string; name: string; blurb: strin
   together: { icon: "🗳", name: "Decide together", blurb: "The group chooses, matchup by matchup." },
 };
 
-export type SelectorId = "wheel" | "hotPotato" | "headToHead" | "mystery";
+export type SelectorId = "wheel" | "hotPotato" | "prizeDrop" | "headToHead" | "mystery";
 
 export type Selector = {
   id: SelectorId;
@@ -60,6 +60,19 @@ export const SELECTORS: Record<SelectorId, Selector> = {
     pickBadge: "Survivor",
     noun: "the potato",
     bestFor: "Any number of movies",
+  },
+  prizeDrop: {
+    id: "prizeDrop",
+    family: "chance",
+    name: "Prize drop",
+    blurb: "A token bounces down a board of pegs. Whichever slot it lands in is out.",
+    href: "/night/drop",
+    running: "Prize drop",
+    chosen: "The board has chosen",
+    goLabel: "To the board",
+    pickBadge: "Board's pick",
+    noun: "the board",
+    bestFor: "Up to about 10 movies",
   },
   headToHead: {
     id: "headToHead",
