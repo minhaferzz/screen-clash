@@ -110,8 +110,10 @@ export default async function Home() {
           </section>
         )}
 
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="card p-5">
+        {/* grid-cols-1 + min-w-0: without them the column grows to fit the inputs' default
+            width and the page scrolls sideways on narrow phones. */}
+        <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="card min-w-0 p-5">
             <h2 className="font-display text-2xl tracking-wide text-gold">
               Members ({members.length})
             </h2>
@@ -125,11 +127,11 @@ export default async function Home() {
             </ul>
           </div>
 
-          <div className="card space-y-5 p-5">
+          <div className="card min-w-0 space-y-5 p-5">
             <form action={updateMyName} className="space-y-2">
               <label className="block text-sm text-muted">Your display name</label>
               <div className="flex gap-2">
-                <input name="name" defaultValue={user.name} className="input flex-1" />
+                <input name="name" defaultValue={user.name} className="input min-w-0 flex-1" />
                 <SubmitButton>Save</SubmitButton>
               </div>
             </form>
@@ -168,7 +170,7 @@ export default async function Home() {
                     id="cap"
                     name="cap"
                     defaultValue={group.nominationCap}
-                    className="input select flex-1"
+                    className="input select min-w-0 flex-1"
                   >
                     {Array.from(
                       { length: NOMINATION_CAP_MAX - NOMINATION_CAP_MIN + 1 },
