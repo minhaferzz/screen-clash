@@ -19,15 +19,10 @@ import {
 } from "@/lib/selectors";
 import { createBracket } from "@/lib/bracket";
 import { createDoors } from "@/lib/doors";
+import { ROUND_COOLDOWN_MS } from "@/lib/game-timing";
 import { RACE_HEAT, finalOrder, finalVariant } from "@/lib/race-shared";
 
 export type ActionResult = { error?: string };
-
-/**
- * A round's animation (spin ≈4.5s, throw-out ≈1.2s, gap closing ≈0.7s) runs about 6.5s.
- * Don't let the next round start on top of it.
- */
-const SPIN_COOLDOWN_MS = 7000;
 
 /**
  * Exit animations the server picks from. Violent ones are cartoon violence; viewers who
@@ -230,7 +225,7 @@ export async function spin(cycleId: number): Promise<SpinResult> {
       .where(and(eq(spins.cycleId, cycleId), eq(spins.undone, false)))
       .orderBy(desc(spins.round))
       .limit(1);
-    if (last && Date.now() - last.createdAt.getTime() < SPIN_COOLDOWN_MS) {
+    if (last && Date.now() - last.createdAt.getTime() < ROUND_COOLDOWN_MS) {
       const noun = selectorOf(cycle).noun;
       return { error: `${noun[0].toUpperCase()}${noun.slice(1)} is still going!` };
     }

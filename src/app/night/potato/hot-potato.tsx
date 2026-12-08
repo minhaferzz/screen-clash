@@ -14,6 +14,7 @@ import { spin, type SpinResult } from "../actions";
 import { PotatoRing } from "./potato-ring";
 import { hopDelays, hopPath, hopsOf } from "./path";
 import { useSequence } from "../shared/use-sequence";
+import { useCooldown } from "../shared/use-cooldown";
 import { PlayControl } from "../shared/play-control";
 
 type SpinEvent = Extract<CycleEvent, { type: "spin" }>;
@@ -68,6 +69,7 @@ export function HotPotato({
   const seen = useRef(new Set<number>());
 
   const seq = useSequence();
+  const cool = useCooldown();
   const { wait, fx } = seq;
   useEffect(() => {
     const unlock = () => unlockAudio();
@@ -85,6 +87,7 @@ export function HotPotato({
       return;
     }
     const id = seq.begin();
+    cool.mark();
     const movies = lineup as Movie[];
     const loser = movies[k];
     const intensity = effectiveIntensity(settingsRef.current);
@@ -148,6 +151,8 @@ export function HotPotato({
   const connected = useCycleEvents(cycleId, (e) => {
     if (e.type === "spin") void play(e);
     else {
+      // An undone round no longer counts toward the server's gap between rounds.
+      if (e.type === "undo" || e.type === "reset") cool.clear();
       seq.cancel();
       setShow(null);
       setBanner(null);
@@ -168,7 +173,8 @@ export function HotPotato({
     }
   }
 
-  const playing = show !== null || (overlay !== null && overlay.kind !== "reveal");
+  const playing = seq.running || (overlay !== null && overlay.kind !== "reveal");
+  const waiting = busy ? "One moment…" : cool.left > 0 ? `Ready in ${cool.left}…` : null;
   const winner = !show && remaining.length === 1 && log.length > 0 ? remaining[0] : null;
   // The server answers before the bomb blows: don't spoil it in the log.
   const shownLog = show ? log.filter((l) => l.round < show.round) : log;
@@ -218,6 +224,7 @@ export function HotPotato({
         {!winner && (
           <PlayControl
             playing={playing}
+            waiting={waiting}
             label="Light the fuse"
             disabled={busy || remaining.length < 2}
             onPlay={() => void act(() => spin(cycleId))}

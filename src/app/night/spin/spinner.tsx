@@ -12,6 +12,8 @@ import { ShowSettingsCard } from "./show-settings-card";
 import { KnockoutLog } from "../shared/knockout-log";
 import { Champion } from "../shared/champion";
 import { PlayControl } from "../shared/play-control";
+import { useCooldown } from "../shared/use-cooldown";
+import { useSequence } from "../shared/use-sequence";
 import { TIMING, effectiveIntensity, useShowSettings } from "./show-settings";
 import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
 
@@ -149,60 +151,9 @@ export function Spinner({
   const rotationRef = useRef(0);
 
   // ── A cancellable, skippable sequence ──
-  const showId = useRef(0);
-  const skipping = useRef(false);
-  const pending = useRef(new Set<() => void>());
-  const frame = useRef<number | undefined>(undefined);
-
-  const flush = () => {
-    const resolvers = [...pending.current];
-    pending.current.clear();
-    resolvers.forEach((r) => r());
-  };
-  /** Stop whatever is playing (a new event arrived, or we unmounted). */
-  const cancel = () => {
-    showId.current++;
-    if (frame.current) cancelAnimationFrame(frame.current);
-    flush();
-  };
-  /** Fast-forward the current show to its result. */
-  const skip = () => {
-    skipping.current = true;
-    flush();
-  };
-  const alive = (id: number) => showId.current === id;
-
-  function wait(id: number, ms: number) {
-    return new Promise<boolean>((resolve) => {
-      if (skipping.current || ms <= 0) return resolve(alive(id));
-      const done = () => {
-        clearTimeout(t);
-        pending.current.delete(done);
-        resolve(alive(id));
-      };
-      const t = window.setTimeout(done, ms);
-      pending.current.add(done);
-    });
-  }
-
-  function tween(id: number, ms: number, onFrame: (p: number) => void) {
-    return new Promise<boolean>((resolve) => {
-      const t0 = performance.now();
-      const step = (now: number) => {
-        if (!alive(id)) return resolve(false);
-        const p = skipping.current || ms <= 1 ? 1 : Math.min(1, (now - t0) / ms);
-        onFrame(p);
-        if (p < 1) frame.current = requestAnimationFrame(step);
-        else resolve(true);
-      };
-      frame.current = requestAnimationFrame(step);
-    });
-  }
-
-  /** Effects only while the show is playing normally, not while skipping. */
-  const fx = (f: () => void) => {
-    if (!skipping.current) f();
-  };
+  const seq = useSequence();
+  const { alive, wait, tween, fx, skip, cancel } = seq;
+  const cool = useCooldown();
 
   async function play(e: SpinEvent) {
     if (seen.current.has(e.spinId)) return;
@@ -214,9 +165,8 @@ export function Spinner({
       router.refresh(); // our copy is stale; just catch up
       return;
     }
-    cancel();
-    const id = showId.current;
-    skipping.current = false;
+    const id = seq.begin();
+    cool.mark();
 
     const movies = lineup as WheelMovie[];
     const n = movies.length;
@@ -301,7 +251,7 @@ export function Spinner({
 
     // 4. The exit, with a shout-out. Finishers get the arcade lead-up first.
     const finisher = FINISHERS.has(variant);
-    if (finisher && I.finishIntro && !skipping.current) {
+    if (finisher && I.finishIntro && !seq.isSkipping()) {
       const hit = (I.finishIntro * 0.6) / 3;
       for (let h = 0; h < 3; h++) {
         fx(() => sfx.punch());
@@ -324,7 +274,7 @@ export function Spinner({
     fx(() => {
       const sound = sfx[variant as keyof typeof sfx] as ((seconds: number) => void) | undefined;
       window.setTimeout(() => {
-        if (!alive(id) || skipping.current) return;
+        if (!alive(id) || seq.isSkipping()) return;
         sound?.(exitMs / 1000);
         if (I.shake) setShake((x) => x + 1);
       }, impact);
@@ -358,7 +308,7 @@ export function Spinner({
     // 6. One left: the winner's reveal.
     if (n === 2) {
       const winner = movies.find((m) => m.movieId !== e.eliminatedMovieId)!;
-      if (I.drumroll && !skipping.current) {
+      if (I.drumroll && !seq.isSkipping()) {
         setBanner(null);
         setOverlay({ kind: "reveal", movie: winner, stage: "drumroll" });
         sfx.drumroll(I.drumroll);
@@ -371,7 +321,7 @@ export function Spinner({
       if (!(await wait(id, BANNER_LINGER_MS))) return;
       setBanner(null);
     }
-    skipping.current = false;
+    seq.end();
   }
 
   useEffect(() => {
@@ -391,6 +341,8 @@ export function Spinner({
     if (e.type === "spin") {
       void play(e);
     } else {
+      // An undone round no longer counts toward the server's gap between rounds.
+      if (e.type === "undo" || e.type === "reset") cool.clear();
       setLastEjected(null);
       setOverlay(null);
       router.refresh();
@@ -419,7 +371,8 @@ export function Spinner({
     window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
   }
 
-  const animating = anim !== null || (overlay !== null && overlay.kind !== "reveal");
+  const animating = seq.running || (overlay !== null && overlay.kind !== "reveal");
+  const waiting = busy ? "One moment…" : cool.left > 0 ? `Ready in ${cool.left}…` : null;
   const onWheel = remaining.filter((m) => m.movieId !== lastEjected);
   const winner = !anim && onWheel.length === 1 && log.length > 0 ? onWheel[0] : null;
   const canSpin = !locked && !animating && !busy && onWheel.length >= 2;
@@ -511,6 +464,7 @@ export function Spinner({
         ) : (
           <PlayControl
             playing={animating}
+            waiting={waiting}
             label="SPIN"
             disabled={!canSpin}
             onPlay={() => void act(() => spin(cycleId))}

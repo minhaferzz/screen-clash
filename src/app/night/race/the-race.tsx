@@ -13,6 +13,7 @@ import { ChanceAside } from "../shared/chance-aside";
 import { ModePicker } from "../shared/mode-picker";
 import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
 import { useSequence } from "../shared/use-sequence";
+import { useCooldown } from "../shared/use-cooldown";
 import { PlayControl } from "../shared/play-control";
 import { spin, type SpinResult } from "../actions";
 import { setRaceMode } from "./actions";
@@ -72,6 +73,7 @@ export function TheRace({
   const seen = useRef(new Set<number>());
 
   const seq = useSequence();
+  const cool = useCooldown();
   const { wait, fx } = seq;
   useEffect(() => {
     const unlock = () => unlockAudio();
@@ -89,6 +91,7 @@ export function TheRace({
       return;
     }
     const id = seq.begin();
+    cool.mark();
     const movies = lineup as Movie[];
     const order = finalOrder(e.variant);
     const places = placesFor(e.wheel, e.spinId, order ? { order } : { last: k });
@@ -168,6 +171,8 @@ export function TheRace({
   const connected = useCycleEvents(cycleId, (e) => {
     if (e.type === "spin") void play(e);
     else {
+      // An undone round no longer counts toward the server's gap between rounds.
+      if (e.type === "undo" || e.type === "reset") cool.clear();
       seq.cancel();
       setShow(null);
       setBanner(null);
@@ -188,7 +193,8 @@ export function TheRace({
     }
   }
 
-  const playing = show !== null || (overlay !== null && overlay.kind !== "reveal");
+  const playing = seq.running || (overlay !== null && overlay.kind !== "reveal");
+  const waiting = busy ? "One moment…" : cool.left > 0 ? `Ready in ${cool.left}…` : null;
   const champ = !show && remaining.length === 1 && log.length > 0 ? remaining[0] : null;
   // The server answers before the race is run: don't spoil it in the log.
   const shownLog = show ? log.filter((l) => l.round < show.round) : log;
@@ -241,6 +247,7 @@ export function TheRace({
         {!champ && (
           <PlayControl
             playing={playing}
+            waiting={waiting}
             label={mode === "final" || remaining.length === 2 ? "Start the race" : "Run a heat"}
             disabled={busy || remaining.length < 2}
             onPlay={() => void act(() => spin(cycleId))}
