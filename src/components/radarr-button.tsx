@@ -56,9 +56,12 @@ export function RadarrButton({
           </span>
         )}
         {canRequest && (
-          <form action={action} className="flex items-stretch">
+          <form
+            action={action}
+            className="inline-flex items-stretch overflow-hidden rounded-lg border border-border transition focus-within:border-muted"
+          >
             <button
-              className={`btn-ghost ${profiles.length > 0 ? "rounded-r-none border-r-0" : ""}`}
+              className="inline-flex items-center gap-2 px-4 py-2 text-foreground transition hover:bg-surface-2 disabled:opacity-50"
               disabled={pending}
             >
               {pending ? "Sending…" : buttonText}
@@ -67,9 +70,10 @@ export function RadarrButton({
               <select
                 name="profileId"
                 aria-label="Quality profile"
+                title="Quality profile"
                 defaultValue={currentProfile ?? undefined}
                 disabled={pending}
-                className="rounded-r-lg border border-border bg-surface-2 px-3 text-sm text-foreground transition hover:bg-surface-2/70 disabled:opacity-50"
+                className="select border-l border-border bg-transparent py-2 pl-3 text-sm text-muted outline-none transition hover:bg-surface-2 hover:text-foreground disabled:opacity-50 [&>option]:bg-surface [&>option]:text-foreground"
               >
                 {profiles.map((p) => (
                   <option key={p.id} value={p.id}>
