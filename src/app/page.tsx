@@ -8,7 +8,8 @@ import { createGroup } from "./actions";
 import { posterUrl } from "@/lib/tmdb-images";
 import { buildInviteUrl } from "@/lib/invite";
 import { NextNightCard } from "./next-night-card";
-import { CopyButton } from "@/components/copy-button";
+import { getMemberStatus } from "@/lib/member-status";
+import { MembersCard } from "./members-card";
 
 export default async function Home() {
   const user = await requireUser();
@@ -43,6 +44,7 @@ export default async function Home() {
         name: schema.users.name,
         email: schema.users.email,
         role: schema.groupMembers.role,
+        joinedAt: schema.groupMembers.joinedAt,
       })
       .from(schema.groupMembers)
       .innerJoin(schema.users, eq(schema.users.id, schema.groupMembers.userId))
@@ -61,6 +63,7 @@ export default async function Home() {
       .limit(6),
     role === "admin" ? buildInviteUrl(group.inviteCode) : null,
   ]);
+  const memberStatus = await getMemberStatus(group.id, group.nominationCap, members);
 
   return (
     <>
@@ -98,25 +101,12 @@ export default async function Home() {
           </section>
         )}
 
-        <section className="card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl tracking-wide text-gold">
-              Members ({members.length})
-            </h2>
-            {inviteUrl && <CopyButton text={inviteUrl} label="Copy invite link" />}
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {members.map((m) => (
-              <li
-                key={m.id}
-                className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-sm"
-              >
-                {m.name}
-                {m.role === "admin" && <span className="text-xs text-gold">admin</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <MembersCard
+          members={members}
+          status={memberStatus}
+          youId={user.id}
+          inviteUrl={inviteUrl}
+        />
       </main>
     </>
   );
