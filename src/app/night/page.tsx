@@ -11,7 +11,8 @@ import { MovieSearch } from "@/components/movie-search";
 import { NightDate } from "./night-date";
 import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
-import { markWatched, nominate, resetRound, unlock, withdrawNomination } from "./actions";
+import { markWatched, nominate, resetRound, unlock } from "./actions";
+import { MyNominations } from "./my-nominations";
 import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
 
@@ -153,6 +154,7 @@ export default async function NightPage() {
               pickingLabel="Nominating…"
               placeholder="Search for a movie to nominate…"
             />
+            {mine > 0 && <MyNominations nominees={myNominees} />}
           </section>
         )}
 
@@ -171,33 +173,7 @@ export default async function NightPage() {
                 {mine} of {cap} used
               </span>
             </div>
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {myNominees.map((n) => (
-                <li
-                  key={n.nominationId}
-                  className="flex min-w-0 items-center gap-3 rounded-lg bg-surface-2 p-2 pr-3"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={posterUrl(n.posterPath, "w185") ?? "/poster-missing.svg"}
-                    alt=""
-                    className="aspect-[2/3] w-10 shrink-0 rounded object-cover"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold" title={n.title}>
-                      {n.title}
-                    </p>
-                    <p className="text-xs text-muted">{n.year}</p>
-                  </div>
-                  <ActionButton
-                    action={withdrawNomination.bind(null, n.nominationId)}
-                    className="btn-secondary shrink-0 px-3 py-1 text-xs"
-                  >
-                    Withdraw
-                  </ActionButton>
-                </li>
-              ))}
-            </ul>
+            <MyNominations nominees={myNominees} />
           </section>
         )}
 
@@ -242,7 +218,6 @@ export default async function NightPage() {
                   pickBadge={n === wheelPick ? selector.pickBadge : null}
                   // Your nomination from the last few seconds gets a brief highlight.
                   fresh={n.nominatedById === user.id && n.justAdded}
-                  canWithdraw={open && (n.nominatedById === user.id || role === "admin")}
                 />
               ))}
             </ul>
@@ -266,17 +241,15 @@ function NomineeCard({
   n,
   pickBadge,
   fresh,
-  canWithdraw,
 }: {
   n: Nominee;
   /** Set on the one movie the selector has left */
   pickBadge: string | null;
   fresh: boolean;
-  canWithdraw: boolean;
 }) {
   const out = n.eliminatedRound !== null;
   return (
-    <li className={`relative min-w-0 ${fresh ? "nominee-pop" : ""}`}>
+    <li className={`min-w-0 ${fresh ? "nominee-pop" : ""}`}>
       <Link href={`/movies/${n.movieId}`} className="group relative block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -286,45 +259,30 @@ function NomineeCard({
             out ? "opacity-40 grayscale" : ""
           } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
         />
-        <div
-          className={`absolute left-2 top-2 flex flex-wrap gap-1 ${canWithdraw ? "right-10" : "right-2"}`}
-        >
+        <div className="absolute left-2 right-10 top-2 flex flex-wrap gap-1">
           {out && <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>}
           {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
           {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
         </div>
+        {/* Who nominated it, pinned to the poster's corner */}
+        <span className="absolute right-2 top-2" title={`Nominated by ${n.nominatedBy}`}>
+          <Avatar
+            userId={n.nominatedById}
+            name={n.nominatedBy}
+            url={n.nominatedByAvatar}
+            size="sm"
+            className="shadow-md shadow-black/60 ring-2 ring-black/50"
+          />
+          <span className="sr-only">Nominated by {n.nominatedBy}</span>
+        </span>
       </Link>
-      {/* Withdraw sits on the poster's corner, out of the text below */}
-      {canWithdraw && (
-        <ActionButton
-          action={withdrawNomination.bind(null, n.nominationId)}
-          confirm={`Withdraw ${n.title}?`}
-          wrapperClassName="absolute right-2 top-2"
-          className="flex size-7 items-center justify-center rounded-full bg-black/70 text-sm text-muted shadow transition hover:bg-black hover:text-foreground"
-        >
-          <span aria-hidden>✕</span>
-          <span className="sr-only">Withdraw {n.title}</span>
-        </ActionButton>
-      )}
       <p
         className={`mt-2 truncate text-sm font-semibold ${out ? "text-muted" : ""}`}
         title={n.title}
       >
         {n.title}
       </p>
-      {/* Who nominated it, and the year */}
-      <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-muted">
-        <span className="flex min-w-0 items-center gap-1.5" title={`Nominated by ${n.nominatedBy}`}>
-          <Avatar
-            userId={n.nominatedById}
-            name={n.nominatedBy}
-            url={n.nominatedByAvatar}
-            size="xs"
-          />
-          <span className="truncate">{n.nominatedBy.split(" ")[0]}</span>
-        </span>
-        {n.year && <span className="shrink-0 tabular-nums">{n.year}</span>}
-      </div>
+      {n.year && <p className="text-xs tabular-nums text-muted">{n.year}</p>}
     </li>
   );
 }
