@@ -5,12 +5,17 @@ import { useState, useTransition } from "react";
 import { posterUrl } from "@/lib/tmdb-images";
 import { MovieSearch, type SearchResult } from "@/components/movie-search";
 import { lockIn } from "../actions";
+import { unlockAudio } from "../spin/sfx";
+import { effectiveIntensity, useShowSettings } from "../spin/show-settings";
+import { queueOverruleReveal } from "../overrule-reveal";
 
 type Option = {
   movieId: number;
   title: string;
   year: number | null;
   posterPath: string | null;
+  backdropPath: string | null;
+  nominatedBy: string;
   eliminatedRound: number | null;
 };
 
@@ -35,6 +40,7 @@ export function LockInForm({
   const [date, setDate] = useState(initialDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const settings = useShowSettings();
 
   const overriding =
     pick !== null && !(pick.kind === "nominee" && pick.movieId === suggestedMovieId);
@@ -47,6 +53,25 @@ export function LockInForm({
   function submit() {
     if (!pick) return;
     setError(null);
+    unlockAudio();
+    // Overruling the wheel earns its own winner reveal, shown on the round page.
+    const n = pick.kind === "nominee" ? nominees.find((x) => x.movieId === pick.movieId) : null;
+    queueOverruleReveal(
+      !overriding || effectiveIntensity(settings) === "chill"
+        ? null
+        : n
+          ? { ...n }
+          : pick.kind === "other"
+            ? {
+                movieId: 0,
+                title: pick.result.title,
+                year: pick.result.year,
+                posterPath: pick.result.posterPath,
+                backdropPath: null,
+                nominatedBy: "an objection",
+              }
+            : null,
+    );
     start(async () => {
       const out = await lockIn(
         cycleId,
@@ -54,8 +79,11 @@ export function LockInForm({
         reason,
         date,
       );
-      if (out.error) setError(out.error);
-      else router.push("/night");
+      if (out.error) {
+        queueOverruleReveal(null);
+        return setError(out.error);
+      }
+      router.push("/night");
     });
   }
 

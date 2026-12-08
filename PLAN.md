@@ -117,7 +117,8 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
 1. ✅ **Foundation** — scaffold, Dockerfile + docker-compose (dev = prod), Postgres + Drizzle schema, auth, group invite, TMDB search + caching.
 2. **Nominations & spinner**
    - ✅ 2a: rounds (one per movie night), nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
-   - 2b: the show — animations, sound, face-off, winner reveal, OBJECTION flow, intensity settings.
+   - ✅ 2b: the show — countdown, marquee bulbs, ticking pointer, motion blur, fake-outs, 18 knockout exits (one file each in `spin/exits/`) with RIP shout-outs — 11 family-friendly (incl. video game ones: game over, shot down, glitch, bricks) and 7 cartoon-violent behind a per-viewer “Violent exits” switch (sniped, guillotine, dynamite, plus arcade finishers with health bar → FINISH IT! → K.O.), final-two face-off, drumroll + curtains + popcorn winner reveal, OBJECTION → VETOED → overrule reveal, synthesized sound, per-viewer intensity/mute, skip, reduced motion.
+     - Not yet: trailer behind the winner's poster, envelope, replays (spins already store their variant).
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.

@@ -1,4 +1,6 @@
 import { backdropUrl, posterUrl } from "@/lib/tmdb-images";
+import { drawExit } from "./exits";
+import { HUB, R, RIM, SIZE, wedgePath } from "./exits/kit";
 
 export type WheelSlice = {
   movieId: number;
@@ -7,19 +9,13 @@ export type WheelSlice = {
   backdropPath: string | null;
 };
 
-/** Viewbox size; the wheel scales to its container. */
-const SIZE = 560;
-const R = SIZE / 2;
-const RIM = R - 8; // slice radius, inside the gold rim
-const HUB = 44;
 const TINTS = ["#5b3fa0", "#a03f6e", "#3f6ea0", "#a07a3f", "#3fa08a", "#a04a3f"];
-/** Roughly the visual centre of a slice, used as the pivot when it tumbles away. */
-const PIVOT_Y = -RIM * 0.6;
 
 export type Ejecting = {
   movieId: number;
-  /** 0 → 1 progress of the throw */
+  /** 0 → 1 progress of the exit */
   progress: number;
+  variant: string;
 };
 
 /**
@@ -36,6 +32,7 @@ export function Wheel({
   transitionMs = 0,
   ejecting,
   hiddenId,
+  blur = 0,
 }: {
   movies: WheelSlice[];
   weights?: number[];
@@ -45,6 +42,8 @@ export function Wheel({
   ejecting?: Ejecting | null;
   /** A slice that's gone (already thrown) but still shrinking out of the layout */
   hiddenId?: number | null;
+  /** Motion blur in px while the wheel is spinning fast */
+  blur?: number;
 }) {
   const w = movies.map((_, i) => weights?.[i] ?? 1);
   const layout = sliceLayout(movies, w);
@@ -55,9 +54,10 @@ export function Wheel({
   return (
     <svg
       viewBox={`${-R} ${-R} ${SIZE} ${SIZE}`}
-      className="w-[min(560px,90vw)] overflow-visible drop-shadow-[0_0_40px_rgba(245,196,81,0.3)]"
+      className="pointer-events-none w-[min(560px,90vw)] overflow-visible drop-shadow-[0_0_40px_rgba(245,196,81,0.3)]"
       style={{
         transform: `rotate(${rotation}deg)`,
+        filter: blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : undefined,
         transition: transitionMs
           ? `transform ${transitionMs}ms cubic-bezier(0.12, 0.8, 0.1, 1)`
           : "none",
@@ -119,23 +119,16 @@ export function Wheel({
         🎬
       </text>
 
-      {/* The thrown slice is drawn last so it flies over everything. */}
+      {/* The leaving slice is drawn last so its exit plays over everything. */}
       {thrown && ejecting && (
         <g transform={`rotate(${thrown.mid})`}>
-          <g
-            transform={throwTransform(ejecting.progress)}
-            opacity={throwOpacity(ejecting.progress)}
-          >
-            <SliceBody movie={thrown.m} sweep={thrown.sweep} flip={onLeft(thrown.mid + rotation)} />
-            {/* Red flash while it shakes loose */}
-            <path
-              d={wedgePath(thrown.sweep)}
-              fill="none"
-              stroke="#e8364f"
-              strokeWidth={6}
-              opacity={Math.max(0, 1 - ejecting.progress / 0.25)}
-            />
-          </g>
+          <Exit
+            variant={ejecting.variant}
+            p={ejecting.progress}
+            movie={thrown.m}
+            sweep={thrown.sweep}
+            screenAngle={thrown.mid + rotation}
+          />
         </g>
       )}
     </svg>
@@ -158,6 +151,33 @@ function sliceLayout(movies: WheelSlice[], weights: number[]) {
 /** Is this angle (degrees clockwise from top, on screen) on the wheel's left half? */
 function onLeft(deg: number) {
   return ((deg % 360) + 360) % 360 > 180;
+}
+
+/** How each knocked-out movie leaves the wheel, picked by the server per spin (see exits/). */
+function Exit({
+  variant,
+  p,
+  movie,
+  sweep,
+  screenAngle,
+}: {
+  variant: string;
+  p: number;
+  movie: WheelSlice;
+  sweep: number;
+  screenAngle: number;
+}) {
+  const flip = onLeft(screenAngle);
+  return drawExit(variant, {
+    p,
+    movie,
+    sweep,
+    screenAngle,
+    flip,
+    body: <SliceBody movie={movie} sweep={sweep} flip={flip} />,
+    wedge: wedgePath(sweep),
+    clip: `url(#wedge-${movie.movieId})`,
+  });
 }
 
 function SliceBody({ movie, sweep, flip }: { movie: WheelSlice; sweep: number; flip: boolean }) {
@@ -222,39 +242,6 @@ function SliceLabel({ label, flip }: { label: ReturnType<typeof fitTitle>; flip:
       </text>
     </g>
   );
-}
-
-/**
- * The throw, in the slice's own coordinates (outward = up): a short shake, then it
- * launches outward, tumbling and growing slightly as it flies off.
- */
-function throwTransform(p: number) {
-  const shakeEnd = 0.22;
-  if (p < shakeEnd) {
-    const q = p / shakeEnd;
-    const x = Math.sin(q * Math.PI * 7) * 6 * (1 - q * 0.5);
-    const lift = -8 * q; // pops loose
-    return `translate(${x} ${lift})`;
-  }
-  const q = (p - shakeEnd) / (1 - shakeEnd);
-  const e = q * q; // accelerate away
-  const distance = 8 + e * 950;
-  const spin = e * 420;
-  const scale = 1 + e * 0.35;
-  return `translate(0 ${-distance}) rotate(${spin} 0 ${PIVOT_Y}) translate(0 ${PIVOT_Y}) scale(${scale}) translate(0 ${-PIVOT_Y})`;
-}
-
-function throwOpacity(p: number) {
-  return p < 0.6 ? 1 : Math.max(0, 1 - (p - 0.6) / 0.4);
-}
-
-/** Wedge of `theta` degrees centred on straight up (−y), from the centre to the rim. */
-function wedgePath(theta: number) {
-  const half = ((theta / 2) * Math.PI) / 180;
-  const x = RIM * Math.sin(half);
-  const y = -RIM * Math.cos(half);
-  const large = theta > 180 ? 1 : 0;
-  return `M0 0 L${-x} ${y} A${RIM} ${RIM} 0 ${large} 1 ${x} ${y} Z`;
 }
 
 /** Smallest upright box covering the wedge, so the image fills it. */

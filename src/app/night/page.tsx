@@ -8,6 +8,7 @@ import { Nav } from "@/components/nav";
 import { LiveRefresh } from "@/components/live-refresh";
 import { MovieSearch } from "@/components/movie-search";
 import { NightDate } from "./night-date";
+import { OverruleReveal } from "./overrule-reveal";
 import { ActionButton } from "@/components/action-button";
 import { markWatched, nominate, unlock, withdrawNomination } from "./actions";
 
@@ -34,6 +35,7 @@ export default async function NightPage() {
   return (
     <>
       <Nav membership={membership} />
+      <OverruleReveal />
       <main className="mx-auto w-full max-w-5xl space-y-10 px-6 py-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>

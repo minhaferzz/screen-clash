@@ -6,11 +6,12 @@ import { nightTitle } from "@/lib/night-dates";
 import { Nav } from "@/components/nav";
 import { LockInForm } from "./lock-in-form";
 
-export default async function LockPage() {
+export default async function LockPage({ searchParams }: PageProps<"/night/lock">) {
   const membership = await requireMember();
   const cycle = await getActiveCycle(membership.group.id);
   if (cycle.status === "scheduled") redirect("/night");
   const nominees = await getNominees(cycle.id, membership.group.id);
+  const objection = (await searchParams).objection !== undefined;
 
   return (
     <>
@@ -24,6 +25,11 @@ export default async function LockPage() {
             ← Back to the spinner
           </Link>
         </div>
+        {objection && (
+          <p className="mt-4 rounded-lg border border-marquee/50 bg-marquee/10 px-4 py-3 font-display text-2xl tracking-wide text-marquee">
+            🚨 Objection sustained. The floor is open: pick anything.
+          </p>
+        )}
         <p className="mt-2 text-muted">
           The wheel suggests; you decide. Pick the spinner&apos;s choice, any nominee, or something
           completely different.
@@ -37,6 +43,8 @@ export default async function LockPage() {
             title: n.title,
             year: n.year,
             posterPath: n.posterPath,
+            backdropPath: n.backdropPath,
+            nominatedBy: n.nominatedBy,
             eliminatedRound: n.eliminatedRound,
           }))}
         />

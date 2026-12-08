@@ -17,8 +17,32 @@ export type ActionResult = { error?: string };
  */
 const SPIN_COOLDOWN_MS = 7000;
 
-/** Elimination styles; Phase 2b turns these into real animations. */
-const VARIANTS = ["burn", "shatter", "rejected", "projector", "trapdoor"];
+/**
+ * Exit animations the server picks from. Violent ones are cartoon violence; viewers who
+ * turn them off see a family-friendly exit instead (see VIOLENT_EXITS in the spinner).
+ */
+const VARIANTS = [
+  "burn",
+  "shatter",
+  "rejected",
+  "projector",
+  "trapdoor",
+  "anvil",
+  "abducted",
+  "sniped",
+  "guillotine",
+  "dynamite",
+  // Arcade finishers (also violent)
+  "uppercut",
+  "freeze",
+  "fireball",
+  "groundpound",
+  // Video game exits (family-friendly)
+  "gameover",
+  "shotdown",
+  "glitch",
+  "bricks",
+];
 
 const { cycles, nominations, spins } = schema;
 
