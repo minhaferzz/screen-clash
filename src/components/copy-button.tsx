@@ -35,7 +35,7 @@ async function copy(text: string): Promise<boolean> {
   return ok;
 }
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <button
@@ -46,7 +46,7 @@ export function CopyButton({ text }: { text: string }) {
         setTimeout(() => setState("idle"), 2000);
       }}
     >
-      {state === "copied" ? "Copied ✓" : state === "failed" ? "Couldn't copy" : "Copy"}
+      {state === "copied" ? "Copied ✓" : state === "failed" ? "Couldn't copy" : label}
     </button>
   );
 }

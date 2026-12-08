@@ -140,7 +140,7 @@ Spinners in a different form: hands-off, and luck decides. They share the wheel'
   - The nominees sit in a circle with a lit fuse that jumps randomly from poster to poster, ticking louder. When it blows, that movie is out. Each round the fuse gets shorter and the ticking faster, until one is left.
   - The server picks the loser and the fuse length; the client times the jumps to land there.
 
-**Settings (admin, on the home page)** ✅
+**Settings (admin, on the Settings page: your name in the top bar)** ✅
 - Default family for new rounds ("Ask each time" by default; the picker opens on it, with a way back to the other), and per family which selectors **Surprise me** can draw (all of them by default, the wheel included; stored as exclusions so new games are in). Surprise me shows when a family has at least two to draw from.
 
 ✅ A "luck vs. choice" stat on the Stats page, comparing how chance picks and group picks score (e.g. "Chance picks average 7.2, group picks 6.8").

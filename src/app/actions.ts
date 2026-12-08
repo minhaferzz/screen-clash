@@ -49,7 +49,7 @@ export async function regenerateInvite() {
     .update(schema.groups)
     .set({ inviteCode: newInviteCode() })
     .where(eq(schema.groups.id, group.id));
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function updateMyName(formData: FormData) {

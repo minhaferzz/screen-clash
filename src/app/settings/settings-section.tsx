@@ -1,4 +1,4 @@
-/** One part of the settings card: a small heading, what it's for, then its settings. */
+/** One part of the Settings page: a card with a heading, what it's for, then its settings. */
 export function SettingsSection({
   title,
   about,
@@ -9,10 +9,12 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4 border-t border-border pt-5 first:border-t-0 first:pt-0">
+    // min-w-0: without it the card grows to fit the inputs' default width and the page
+    // scrolls sideways on narrow phones.
+    <section className="card min-w-0 space-y-4 p-5">
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-foreground">{title}</h3>
-        {about && <p className="mt-0.5 text-xs text-muted">{about}</p>}
+        <h2 className="font-display text-2xl tracking-wide text-gold">{title}</h2>
+        {about && <p className="text-sm text-muted">{about}</p>}
       </div>
       {children}
     </section>

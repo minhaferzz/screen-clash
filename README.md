@@ -55,7 +55,7 @@ Changing the schema (`src/db/schema.ts`): run `npm run db:generate` and commit t
 
 The app verifies the signed `Cf-Access-Jwt-Assertion` header on every request, so it can't be
 spoofed even from your LAN. The first person to open the app creates the group and becomes
-admin; everyone else joins via the invite link on the home page.
+admin; everyone else joins via the invite link (Settings, or "Copy invite link" on the home page).
 
 ### Backups
 

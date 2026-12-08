@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -7,8 +6,9 @@ import { getGroup, getMembership } from "@/lib/group";
 import { Nav } from "@/components/nav";
 import { createGroup } from "./actions";
 import { posterUrl } from "@/lib/tmdb-images";
+import { buildInviteUrl } from "@/lib/invite";
 import { NextNightCard } from "./next-night-card";
-import { SettingsCard } from "./settings/settings-card";
+import { CopyButton } from "@/components/copy-button";
 
 export default async function Home() {
   const user = await requireUser();
@@ -98,40 +98,26 @@ export default async function Home() {
           </section>
         )}
 
-        {/* grid-cols-1 + min-w-0: without them the column grows to fit the inputs' default
-            width and the page scrolls sideways on narrow phones. */}
-        <section className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-          <div className="card min-w-0 p-5">
+        <section className="card p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl tracking-wide text-gold">
               Members ({members.length})
             </h2>
-            <ul className="mt-3 space-y-1">
-              {members.map((m) => (
-                <li key={m.id} className="flex justify-between text-sm">
-                  <span>{m.name}</span>
-                  <span className="text-muted">{m.role === "admin" ? "admin" : ""}</span>
-                </li>
-              ))}
-            </ul>
+            {inviteUrl && <CopyButton text={inviteUrl} label="Copy invite link" />}
           </div>
-
-          <SettingsCard
-            userName={user.name}
-            admin={role === "admin"}
-            group={group}
-            inviteUrl={inviteUrl}
-          />
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {members.map((m) => (
+              <li
+                key={m.id}
+                className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-sm"
+              >
+                {m.name}
+                {m.role === "admin" && <span className="text-xs text-gold">admin</span>}
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
     </>
   );
-}
-
-async function buildInviteUrl(code: string) {
-  const base = process.env.APP_URL?.replace(/\/$/, "");
-  if (base) return `${base}/join/${code}`;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return `${proto}://${host}/join/${code}`;
 }
