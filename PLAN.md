@@ -85,6 +85,46 @@ A live **Stats** page (plus small stat callouts sprinkled elsewhere) that update
 
 Implementation: SQL views / aggregate queries over existing tables (no separate pipeline at this scale), charts with **Recharts**, cached and refreshed on writes.
 
+### 8. Movie selectors — more ways to choose
+The wheel is one way to get from nominees to a pick. Each round can use a different **selector**, chosen when nominations close. Every selector is a live show, run together like the spinner: **one person drives** on the big screen, everyone watches the same thing on their own screen, and the room argues out loud.
+
+**How selectors plug in (shared by all of them)**
+- Every selector does one job: turn the nominees into a **suggested pick**. Everything after that is shared: the lock-in page ("the selector suggests; you decide"), 🚨 OBJECTION, the winner reveal, the watch log and stats.
+- Each round stores its selector. When nominations close, an admin picks one, or taps **Surprise me** to draw one at random from the group's pool (admins choose which selectors are in it). A random draw gets its own little reveal.
+- Movies knocked out by any selector use the same "out in round N" mark the wheel uses, so This Round and the cards work unchanged.
+- The homepage's Next movie night card, This Round, and the "To the spinner" button point to the round's selector.
+- The server records every move (like it records spins) and broadcasts it over the existing per-round Socket.IO room, so every screen plays the same thing, a reload picks up where things are, and undo works.
+
+**The driver**
+- The selector's screen has an **I'll drive** button. Whoever taps it becomes the driver for that round; everyone sees "Devon is driving".
+- Only the driver's screen has the controls (start, next matchup, pick the winner, undo). Everyone else follows along.
+- Anyone can **take over** (with a confirm: "Devon is driving. Take over?"), and the driver can **hand it off**. If the driver's screen drops, anyone can take over.
+- The wheel has no driver: anyone can spin, as now.
+
+**The selectors**
+
+| Selector | Best for | How it works |
+|---|---|---|
+| **The Showdown** (wheel) | Up to ~10 movies | What we have now: spin, knock out one movie per spin until one is left. Chance decides. |
+| **Head to head** | Any size | A bracket of matchups, two posters at a time; the room argues, the driver taps the winner. |
+| **Mystery pick** | A few movies | Posters hidden behind numbered doors; someone picks a door blind. |
+
+**Head to head**
+1. **The bracket:** nominees are shuffled into pairs. With an odd number, or anything that isn't a power of two, some movies get a free pass into round 2 so the bracket evens out. 8 movies is 7 matchups; 16 is 15.
+2. **A matchup:** the two posters face off on screen (reusing the spinner's final-two VS look). The driver taps the winner; the loser goes out with a knockout exit and an "RIP" for whoever nominated it, like the spinner. The next matchup slides in.
+3. **Live votes (optional, per matchup):** the driver can open a matchup to a quick vote. Everyone's phone gets a "Vote now: Alien vs Heat" banner on whatever page it's on, opening two big posters to tap; changing your mind replaces your vote, and you can vote for your own nomination. Only the **driver** sees the tally ("Alien 4 · Heat 2"). Votes are advice: the driver still taps the winner whenever they like, and can overrule, break a tie, or move on before everyone's voted. No closing rules and no tracking who's in the room. If phones misbehave, the driver just taps.
+4. **The final:** the last matchup gets the full face-off treatment, then the usual winner reveal and lock-in.
+5. Undo steps back one matchup; the bracket view shows how each movie got through.
+
+**Mystery pick**
+- The nominees shuffle behind numbered doors on screen. The driver opens the door the room calls (or a random member gets to call it). Optionally open doors one at a time, game-show style, knocking each one out, until the last door is the pick.
+- Mostly a reveal animation on top of the room's blind choice; the cheapest selector to build.
+
+**Settings (admin, on the home page)**
+- Default selector for new rounds, and which selectors **Surprise me** can draw (all three by default, the wheel included).
+
+**Not doing:** voting from anywhere over several days, a veto round (players taking turns striking movies) and ranked-choice voting. All were considered; driver mode keeps every selector a live show and avoids deadlines, reminders and waiting on slow voters.
+
 ## Data model (sketch)
 ```
 users(id, name, email, avatar)
@@ -93,8 +133,12 @@ movies(id, tmdb_id, title, year, poster_path, runtime, genres, cached_json)
 people(id, tmdb_id, name, gender, profile_path)
 movie_credits(movie_id, person_id, role, character, order)
 cycles(id, group_id, status, suggested_movie_id, winner_movie_id, override_reason, watch_date)  -- one open round per group; watch_date names the night
+  -- planned: + selector, driver_user_id; status "spinning" becomes "choosing"
 nominations(id, cycle_id, movie_id, user_id, eliminated_round)
 spins(id, cycle_id, round, eliminated_movie_id, animation_variant, undone, created_at)
+-- planned, for selectors:
+matchups(id, cycle_id, round, slot, movie_a_id, movie_b_id, winner_movie_id, undone)   -- head-to-head bracket
+matchup_votes(matchup_id, user_id, movie_id)                                           -- live votes, one per person per matchup
 reviews(id, movie_id, cycle_id, user_id, rating, notes, fav_person_id, fav_quote)
 attendance(cycle_id, user_id, present)   -- needed for attendance stats
 award_events(id, group_id, year, status)
@@ -119,6 +163,11 @@ ballots(id, category_id, user_id, ranked_nominee_ids)
    - ✅ 2a: rounds (one per movie night), nominations, functional wheel with server-decided rounds, Socket.IO sync, undo/re-spin, lock-in/override screen.
    - ✅ 2b: the show — countdown, marquee bulbs, ticking pointer, motion blur, fake-outs, 18 knockout exits (one file each in `spin/exits/`) with RIP shout-outs — 11 family-friendly (incl. video game ones: game over, shot down, glitch, bricks) and 7 cartoon-violent behind a per-viewer “Violent exits” switch (sniped, guillotine, dynamite, plus arcade finishers with health bar → FINISH IT! → K.O.), final-two face-off, drumroll + curtains + popcorn winner reveal, OBJECTION → VETOED → overrule reveal, synthesized sound, per-viewer intensity/mute, skip, reduced motion.
      - Not yet: trailer behind the winner's poster, envelope, replays (spins already store their variant).
+   - 2c: **movie selectors** (see feature 8), in this order:
+     1. Groundwork: a selector per round, the admin picker and Surprise me, the "choosing" status, the driver (I'll drive, take over, hand off), links and the homepage card follow the round's selector.
+     2. **Head to head** with the driver tapping winners: bracket with free passes, matchup face-offs, knockout exits, undo, bracket view, final and reveal.
+     3. **Live votes** for head to head: the "Vote now" banner on every page, the phone voting screen, the tally on the driver's screen.
+     4. **Mystery pick**: numbered doors, blind pick, optional door-by-door knockouts.
 3. ✅ **History, reviews & stats v1** — watch log, movie pages, ratings/notes with hide-until-submitted, attendance check-in, Stats page with group/member/spinner stats.
    - Still open: importing nights from before the app (backfill form).
 4. **Awards** — event setup, auto-nominees, ballots, ranked-choice tally, reveal, award stats.
