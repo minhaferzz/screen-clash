@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FAMILIES, SELECTOR_LIST, type Family } from "@/lib/selectors";
 import { SelectorIcon } from "@/components/selector-icon";
 import { StartChoosingButton } from "../start-choosing-button";
+import { SurpriseMe } from "./surprise-me";
 
 /**
  * "How are we picking tonight?": first the mood (leave it to chance, or decide together),
@@ -72,6 +73,11 @@ export function GamePicker({ cycleId, nominees }: { cycleId: number; nominees: n
             </StartChoosingButton>
           </li>
         ))}
+        {games.length > 1 && (
+          <li className="sm:col-span-2">
+            <SurpriseMe cycleId={cycleId} family={family} disabled={nominees < 2} />
+          </li>
+        )}
       </ul>
     </div>
   );

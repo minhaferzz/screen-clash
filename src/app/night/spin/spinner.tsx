@@ -10,6 +10,7 @@ import { Wheel } from "./wheel";
 import { Countdown, FaceOff, MarqueeRing, Objection, WinnerReveal, type StageMovie } from "./stage";
 import { sfx, unlockAudio } from "./sfx";
 import { ShowSettingsCard } from "./show-settings-card";
+import { KnockoutLog } from "../shared/knockout-log";
 import { TIMING, effectiveIntensity, useShowSettings } from "./show-settings";
 import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
 
@@ -560,40 +561,13 @@ export function Spinner({
       </div>
 
       <aside className="min-w-0 space-y-4 text-sm">
-        {/* The round so far */}
-        <section className="card overflow-hidden">
-          <header className="flex items-baseline justify-between px-4 pt-3">
-            <h2 className="font-display text-xl tracking-wider text-gold">Knocked out</h2>
-            <span className="text-xs text-muted">
-              {shownLog.length} of {Math.max(nominees.length - 1, 0)}
-            </span>
-          </header>
-          {shownLog.length === 0 ? (
-            <p className="px-4 pb-3 pt-1 text-muted">Nobody yet. Give it a spin.</p>
-          ) : (
-            <ol className="px-2 pb-2 pt-1">
-              {shownLog.map((l) => (
-                <li key={l.id} className="flex items-center gap-3 rounded-md px-2 py-1.5">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold tabular-nums text-muted">
-                    {l.round}
-                  </span>
-                  <span
-                    className="min-w-0 truncate text-muted line-through decoration-marquee/60"
-                    title={l.title}
-                  >
-                    {l.title}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className="flex items-center gap-2 border-t border-border px-4 py-2 text-xs text-muted">
-            <span
-              className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-emerald-400" : "bg-muted"}`}
-            />
-            {connected ? "Live: everyone sees the same spin" : "Offline: only you see your spins"}
-          </p>
-        </section>
+        <KnockoutLog
+          log={shownLog}
+          total={nominees.length - 1}
+          connected={connected}
+          emptyText="Nobody yet. Give it a spin."
+          liveText="Live: everyone sees the same spin"
+        />
 
         {/* Bending the rules */}
         <section className="card space-y-3 p-4">
@@ -609,7 +583,7 @@ export function Spinner({
                 label: "Reset",
                 icon: "⟲",
                 run: () => {
-                  if (window.confirm("Put every movie back on the wheel and reopen nominations?")) {
+                  if (window.confirm("Put every movie back and reopen nominations?")) {
                     void act(() => resetRound(cycleId));
                   }
                 },
@@ -618,7 +592,8 @@ export function Spinner({
               <button
                 key={b.label}
                 className="btn-ghost flex-col gap-0.5 px-1 py-2 text-xs"
-                disabled={locked || animating || busy || log.length === 0}
+                // Undo and Re-spin need a spin to take back; Reset works any time.
+                disabled={locked || animating || busy || (b.label !== "Reset" && log.length === 0)}
                 onClick={b.run}
               >
                 <span aria-hidden className="text-base leading-none">

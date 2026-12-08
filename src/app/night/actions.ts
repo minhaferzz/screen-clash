@@ -8,7 +8,13 @@ import { requireAdmin, requireMember } from "@/lib/group";
 import { cacheMovie } from "@/lib/movies";
 import { broadcast } from "@/lib/realtime";
 import type { CycleEvent } from "@/lib/realtime-shared";
-import { SELECTORS, isSelectorId, type SelectorId } from "@/lib/selectors";
+import {
+  SELECTORS,
+  SELECTOR_LIST,
+  isSelectorId,
+  type Family,
+  type SelectorId,
+} from "@/lib/selectors";
 import { createBracket } from "@/lib/bracket";
 import { createDoors } from "@/lib/doors";
 
@@ -46,6 +52,10 @@ const VARIANTS = [
   "glitch",
   "bricks",
 ];
+
+/** Hot potato: the fuse jumps between this many and HOPS_MIN + HOPS_SPREAD - 1 times. */
+const HOPS_MIN = 9;
+const HOPS_SPREAD = 6;
 
 const { cycles, nominations, spins } = schema;
 
@@ -164,11 +174,27 @@ export async function startChoosing(
   return { href: SELECTORS[selector].href };
 }
 
+/** Surprise me: the server draws a game from the family, then starts it. */
+export async function startSurprise(
+  cycleId: number,
+  family: Family,
+): Promise<ActionResult & { href?: string; selector?: SelectorId }> {
+  const pool = SELECTOR_LIST.filter((s) => s.family === family);
+  if (!pool.length) return { error: "No games in that family" };
+  const selector = pool[randomInt(pool.length)].id;
+  const out = await startChoosing(cycleId, selector);
+  return out.error ? out : { ...out, selector };
+}
+
 // ── Spinner ────────────────────────────────────────────────────────────────
 
 export type SpinResult = ActionResult & { event?: Extract<CycleEvent, { type: "spin" }> };
 
-/** Server picks which nominee is knocked out; every screen animates the same result. */
+/**
+ * One knockout round of a chance game (the wheel, hot potato): the server picks which
+ * nominee is out and every screen animates the same result. Rounds are stored as spins,
+ * whichever game played them, so undo, re-spin and reset work for all of them.
+ */
 export async function spin(cycleId: number): Promise<SpinResult> {
   const { user, group } = await requireMember();
 
@@ -177,7 +203,9 @@ export async function spin(cycleId: number): Promise<SpinResult> {
     if (!cycle) return { error: "Round not found" };
     if (cycle.status === "nominating") return { error: "Close nominations first" };
     if (cycle.status !== "choosing") return { error: "This round's movie is already locked in" };
-    if (cycle.selector !== "wheel") return { error: "This round isn't using the wheel" };
+    if (!isSelectorId(cycle.selector) || SELECTORS[cycle.selector].family !== "chance") {
+      return { error: "This round isn't a game of chance" };
+    }
 
     const [last] = await tx
       .select()
@@ -198,7 +226,11 @@ export async function spin(cycleId: number): Promise<SpinResult> {
 
     const loser = left[randomInt(left.length)];
     const round = (last?.round ?? 0) + 1;
-    const variant = VARIANTS[randomInt(VARIANTS.length)];
+    // The wheel: which exit animation. Hot potato: how many times the fuse jumps.
+    const variant =
+      cycle.selector === "hotPotato"
+        ? `hops:${HOPS_MIN + randomInt(HOPS_SPREAD)}`
+        : VARIANTS[randomInt(VARIANTS.length)];
 
     await tx
       .update(nominations)

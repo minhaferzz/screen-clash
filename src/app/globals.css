@@ -287,8 +287,33 @@ body {
   animation: spotlight-sweep 1.2s ease-in-out infinite;
 }
 
+/* Hot potato: the poster the bomb blew up on flashes, swells and burns out. */
+@keyframes potato-boom {
+  0% {
+    transform: scale(1.1);
+    filter: brightness(1);
+  }
+  15% {
+    transform: scale(1.45) rotate(-6deg);
+    filter: brightness(3) saturate(0);
+  }
+  45% {
+    transform: scale(1.15) rotate(4deg);
+    filter: brightness(0.6) sepia(1) saturate(4) hue-rotate(-20deg);
+  }
+  100% {
+    transform: scale(0.9) rotate(-2deg);
+    filter: grayscale(1) brightness(0.45);
+    opacity: 0.45;
+  }
+}
+.potato-boom {
+  animation: potato-boom 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bulb,
+  .potato-boom,
   .pointer-kick,
   .stage-shake,
   .leader-sweep,

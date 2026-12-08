@@ -42,9 +42,32 @@ export function DoorIcon({ className = "size-[1.15em]" }: { className?: string }
   );
 }
 
+/** A line-drawn round bomb with a lit fuse. */
+export function FuseIcon({ className = "size-[1.15em]" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`inline-block shrink-0 ${className}`}
+    >
+      <circle cx="10" cy="14.5" r="6.5" />
+      <path d="M14.2 9.6l1.6-1.6" />
+      <path d="M15.8 8c.8-1.6 2-2.4 3.4-2.2" />
+      <path d="M20 2.6v1.6M22 4.6h-1.6M21.4 3.2l-1 1" strokeWidth="1.3" />
+      <path d="M7 12.2a3.4 3.4 0 0 1 2.4-1.6" strokeWidth="1.3" />
+    </svg>
+  );
+}
+
 /** Each selector's icon, drawn in currentColor. */
 export function SelectorIcon({ id, className }: { id: SelectorId; className?: string }) {
   if (id === "headToHead") return <BracketIcon className={className} />;
   if (id === "mystery") return <DoorIcon className={className} />;
+  if (id === "hotPotato") return <FuseIcon className={className} />;
   return <WheelIcon className={className} />;
 }
