@@ -10,13 +10,15 @@ import {
   roundCount,
   roundName,
   type BracketMatchup,
+  type VoteState,
 } from "@/lib/bracket-shared";
 import { FaceOff, Objection, WinnerReveal, type StageMovie } from "../spin/stage";
 import { sfx, unlockAudio } from "../spin/sfx";
 import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settings";
 import { ShowSettingsCard } from "../spin/show-settings-card";
 import { resetRound } from "../actions";
-import { pickWinner, undoPick } from "./actions";
+import { castVote, pickWinner, setLiveVotes, showVotes, undoPick } from "./actions";
+import { VotePanel } from "./vote-panel";
 import { MatchupStage, type Decision } from "./matchup-stage";
 import { BracketView } from "./bracket-view";
 import { HouseRules } from "./house-rules";
@@ -42,10 +44,15 @@ export function HeadToHead({
   cycleId,
   matchups,
   movies,
+  liveVotes,
+  votes,
 }: {
   cycleId: number;
   matchups: BracketMatchup[];
   movies: StageMovie[];
+  liveVotes: boolean;
+  /** Votes on the current matchup, while live votes are on */
+  votes: VoteState | null;
 }) {
   const router = useRouter();
   const byId = new Map(movies.map((m) => [m.movieId, m]));
@@ -127,7 +134,10 @@ export function HeadToHead({
 
   const connected = useCycleEvents(cycleId, (e) => {
     if (e.type === "matchup") show(e);
+    else if (e.type === "vote") router.refresh();
     else {
+      // An undo can reopen a matchup we've already shown; let it be decided again.
+      seen.current.clear();
       setShowing(null);
       setOverlay(null);
       router.refresh();
@@ -161,6 +171,8 @@ export function HeadToHead({
   const a = current ? byId.get(current.a) : undefined;
   const b = current?.b ? byId.get(current.b) : undefined;
   const winner = !showing && champ ? byId.get(champ) : undefined;
+  /** Votes apply to the matchup on screen (not one that's just been decided). */
+  const voteHere = liveVotes && votes && current && votes.matchupId === current.id ? votes : null;
   const sameRound = current
     ? matchups.filter((m) => m.round === current.round && m.b !== null)
     : [];
@@ -187,10 +199,28 @@ export function HeadToHead({
           b={b}
           decision={showing}
           disabled={busy}
+          voting={voteHere !== null}
+          myVote={voteHere?.mine ?? null}
           onPick={(movieId) => {
             unlockAudio();
-            void act(() => pickWinner(cycleId, current.id, movieId));
+            if (voteHere) void act(() => castVote(cycleId, current.id, movieId));
+            else void act(() => pickWinner(cycleId, current.id, movieId));
           }}
+          footer={
+            voteHere && (
+              <VotePanel
+                votes={voteHere}
+                a={a}
+                b={b}
+                disabled={busy}
+                onShow={() => void act(() => showVotes(cycleId, current.id))}
+                onPick={(movieId) => {
+                  unlockAudio();
+                  void act(() => pickWinner(cycleId, current.id, movieId));
+                }}
+              />
+            )
+          }
         />
       ) : (
         <p className="text-center text-muted">Setting up the bracket…</p>
@@ -205,9 +235,14 @@ export function HeadToHead({
         />
         <aside className="min-w-0 space-y-4 text-sm">
           <HouseRules
+            liveVotes={liveVotes}
+            onLiveVotes={(on) => void act(() => setLiveVotes(cycleId, on))}
             canUndo={decidedCount > 0}
             disabled={busy || showing !== null}
-            onUndo={() => void act(() => undoPick(cycleId))}
+            onUndo={() => {
+              seen.current.clear();
+              void act(() => undoPick(cycleId));
+            }}
             onReset={() =>
               void act(async () => {
                 const out = await resetRound(cycleId);

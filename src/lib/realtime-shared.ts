@@ -27,6 +27,13 @@ export type CycleEvent =
       champion: boolean;
       by: string;
     }
+  | {
+      /** Head to head: a vote came in, the tally was shown, or votes were switched on/off.
+       *  Carries no tally: screens refresh to get what they're allowed to see. */
+      type: "vote";
+      cycleId: number;
+      matchupId: number | null;
+    }
   | { type: "undo"; cycleId: number; by: string }
   | { type: "reset"; cycleId: number; by: string }
   | { type: "nominations"; cycleId: number }

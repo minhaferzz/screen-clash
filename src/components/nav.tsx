@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { Membership } from "@/lib/group";
 import { NavLinks } from "./nav-links";
+import { VoteBanner } from "./vote-banner";
+import { getVoteBanner } from "@/lib/vote-banner";
 
-export function Nav({ membership }: { membership: Membership }) {
+export async function Nav({ membership }: { membership: Membership }) {
+  const vote = await getVoteBanner(membership);
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur">
       {/* Mobile: brand + user on the first row, links on a scrollable second row.
@@ -24,6 +27,7 @@ export function Nav({ membership }: { membership: Membership }) {
           )}
         </span>
       </nav>
+      {vote && <VoteBanner info={vote} />}
     </header>
   );
 }

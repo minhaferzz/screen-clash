@@ -37,3 +37,15 @@ export function champion(matchups: BracketMatchup[]) {
   const rounds = roundCount(matchups);
   return matchups.find((m) => m.round === rounds && m.slot === 0)?.winner ?? null;
 }
+
+/** Live votes on the current matchup, as one viewer may see them. */
+export type VoteState = {
+  matchupId: number;
+  /** How many have voted, out of how many members */
+  count: number;
+  members: number;
+  /** This viewer's vote */
+  mine: number | null;
+  /** Votes per movie id; null until someone taps Show votes */
+  tally: Record<number, number> | null;
+};

@@ -1,11 +1,11 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { BracketMatchup } from "./bracket-shared";
+import type { BracketMatchup, VoteState } from "./bracket-shared";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-const { matchups, nominations, users } = schema;
+const { matchups, matchupVotes, nominations, users } = schema;
 
 /**
  * Round 1 of a bracket for these movies, shuffled. With a number of movies that isn't a
@@ -142,4 +142,35 @@ export async function undoLastMatchup(tx: Tx, cycleId: number) {
     .set({ eliminatedRound: null })
     .where(and(eq(nominations.cycleId, cycleId), eq(nominations.movieId, loser!)));
   return true;
+}
+
+/** The live votes on a matchup, as this viewer may see them (the tally only once shown). */
+export async function getVoteState(
+  matchupId: number,
+  userId: number,
+  groupId: number,
+): Promise<VoteState> {
+  const [[m], votes, [{ members }]] = await Promise.all([
+    db.select({ shown: matchups.votesShown }).from(matchups).where(eq(matchups.id, matchupId)),
+    db
+      .select({ userId: matchupVotes.userId, movieId: matchupVotes.movieId })
+      .from(matchupVotes)
+      .where(eq(matchupVotes.matchupId, matchupId)),
+    db
+      .select({ members: count() })
+      .from(schema.groupMembers)
+      .where(eq(schema.groupMembers.groupId, groupId)),
+  ]);
+  let tally: Record<number, number> | null = null;
+  if (m?.shown) {
+    tally = {};
+    for (const v of votes) tally[v.movieId] = (tally[v.movieId] ?? 0) + 1;
+  }
+  return {
+    matchupId,
+    count: votes.length,
+    members,
+    mine: votes.find((v) => v.userId === userId)?.movieId ?? null,
+    tally,
+  };
 }

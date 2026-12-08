@@ -43,6 +43,13 @@
       "when": 1796716218948,
       "tag": "0005_head_to_head",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796716625231,
+      "tag": "0006_live_votes",
+      "breakpoints": true
     }
   ]
 }

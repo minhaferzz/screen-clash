@@ -144,6 +144,8 @@ export const cycles = pgTable(
      * close; null while they're open, or if the movie was picked without a selector.
      */
     selector: text(),
+    /** Head to head: everyone votes on each matchup before someone taps the winner */
+    liveVotes: boolean().notNull().default(true),
     /** What the selector landed on */
     suggestedMovieId: integer().references(() => movies.id),
     /** What we actually watched — may differ from the suggestion or the nominees */
@@ -217,9 +219,29 @@ export const matchups = pgTable(
     winnerMovieId: integer().references(() => movies.id),
     decidedBy: integer().references(() => users.id, { onDelete: "set null" }),
     decidedAt: timestamp({ withTimezone: true }),
+    /** The tally stays hidden until someone taps Show votes */
+    votesShown: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [unique().on(t.cycleId, t.round, t.slot)],
+);
+
+/** Live votes on a matchup: one per person, changing your mind replaces it. */
+export const matchupVotes = pgTable(
+  "matchup_votes",
+  {
+    matchupId: integer()
+      .notNull()
+      .references(() => matchups.id, { onDelete: "cascade" }),
+    userId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id),
+    votedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.matchupId, t.userId] })],
 );
 
 // ── Watching ───────────────────────────────────────────────────────────────

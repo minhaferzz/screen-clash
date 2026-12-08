@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/group";
 import { getActiveCycle, getNominees } from "@/lib/cycles";
-import { getBracket } from "@/lib/bracket";
+import { getBracket, getVoteState } from "@/lib/bracket";
+import { nextMatchup } from "@/lib/bracket-shared";
 import { nightTitle } from "@/lib/night-dates";
 import { selectorOf } from "@/lib/selectors";
 import { BackLink } from "@/components/back-link";
@@ -19,6 +20,11 @@ export default async function HeadToHeadPage() {
     getNominees(cycle.id, membership.group.id),
     getBracket(cycle.id),
   ]);
+  const current = nextMatchup(matchups);
+  const votes =
+    cycle.liveVotes && current
+      ? await getVoteState(current.id, membership.user.id, membership.group.id)
+      : null;
 
   return (
     <>
@@ -35,6 +41,8 @@ export default async function HeadToHeadPage() {
         <HeadToHead
           cycleId={cycle.id}
           matchups={matchups}
+          liveVotes={cycle.liveVotes}
+          votes={votes}
           movies={nominees.map((n) => ({
             movieId: n.movieId,
             title: n.title,

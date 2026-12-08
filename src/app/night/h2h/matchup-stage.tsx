@@ -6,8 +6,9 @@ import type { StageMovie } from "../spin/stage";
 export type Decision = { winner: number; by: string };
 
 /**
- * The matchup being played: two posters, VS between them. Tap a poster to pick it.
- * Once decided, the loser gets knocked out and the winner says who picked it.
+ * The matchup being played: two posters, VS between them. Tapping a poster picks it as
+ * the winner, or, while live votes are on, votes for it. Once decided, the loser gets
+ * knocked out and the winner says who picked it.
  */
 export function MatchupStage({
   heading,
@@ -15,14 +16,22 @@ export function MatchupStage({
   b,
   decision,
   disabled,
+  voting = false,
+  myVote = null,
   onPick,
+  footer,
 }: {
   heading: React.ReactNode;
   a: StageMovie;
   b: StageMovie;
   decision: Decision | null;
   disabled: boolean;
+  /** Tapping a poster votes for it rather than picking the winner */
+  voting?: boolean;
+  myVote?: number | null;
   onPick: (movieId: number) => void;
+  /** Shown under the posters while the matchup is open (the vote panel) */
+  footer?: React.ReactNode;
 }) {
   return (
     <section aria-label="Current matchup" className="flex flex-col items-center">
@@ -35,6 +44,8 @@ export function MatchupStage({
             side={i === 0 ? "left" : "right"}
             state={!decision ? "open" : decision.winner === m.movieId ? "won" : "lost"}
             by={decision?.by ?? null}
+            voting={voting}
+            voted={myVote === m.movieId}
             disabled={disabled || decision !== null}
             onPick={() => onPick(m.movieId)}
           />
@@ -48,11 +59,17 @@ export function MatchupStage({
           VS
         </span>
       </div>
-      <p className="mt-4 text-center text-xs text-muted">
-        {decision
-          ? `${decision.by} picked the winner.`
-          : "Tap the poster that wins. The first tap counts; Undo takes it back."}
-      </p>
+      <div className="mt-4 w-full">
+        {decision ? (
+          <p className="text-center text-xs text-muted">{decision.by} picked the winner.</p>
+        ) : (
+          (footer ?? (
+            <p className="text-center text-xs text-muted">
+              Tap the poster that wins. The first tap counts; Undo takes it back.
+            </p>
+          ))
+        )}
+      </div>
     </section>
   );
 }
@@ -62,6 +79,8 @@ function Contender({
   side,
   state,
   by,
+  voting,
+  voted,
   disabled,
   onPick,
 }: {
@@ -69,6 +88,8 @@ function Contender({
   side: "left" | "right";
   state: "open" | "won" | "lost";
   by: string | null;
+  voting: boolean;
+  voted: boolean;
   disabled: boolean;
   onPick: () => void;
 }) {
@@ -82,7 +103,8 @@ function Contender({
         type="button"
         disabled={disabled}
         onClick={onPick}
-        aria-label={`${movie.title} wins`}
+        aria-label={voting ? `Vote for ${movie.title}` : `${movie.title} wins`}
+        aria-pressed={voting ? voted : undefined}
         className={`group relative w-full max-w-64 rounded-xl transition duration-500 ${
           state === "won" ? "scale-105" : state === "lost" ? `${knocked} opacity-40 grayscale` : ""
         } ${state === "open" && !disabled ? "hover:-translate-y-1" : ""}`}
@@ -93,13 +115,18 @@ function Contender({
           alt=""
           className={`aspect-[2/3] w-full rounded-xl object-cover shadow-2xl transition ${
             side === "left" ? "shadow-[#3f6ea0]/50" : "shadow-marquee/50"
-          } ${state === "won" ? "ring-4 ring-gold" : ""} ${
+          } ${state === "won" || (state === "open" && voted) ? "ring-4 ring-gold" : ""} ${
             state === "open" && !disabled ? "group-hover:ring-4 group-hover:ring-gold/70" : ""
           }`}
         />
         {state === "open" && !disabled && (
           <span className="absolute inset-x-3 bottom-3 rounded-lg bg-black/80 py-2 text-sm font-semibold text-gold opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-            Pick this one
+            {voting ? (voted ? "Your vote" : "Vote for this") : "Pick this one"}
+          </span>
+        )}
+        {state === "open" && voted && (
+          <span className="absolute -top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-black shadow">
+            Your vote
           </span>
         )}
         {state === "lost" && (

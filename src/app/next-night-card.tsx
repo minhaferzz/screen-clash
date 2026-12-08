@@ -54,7 +54,7 @@ export async function NextNightCard({ membership }: { membership: Membership }) 
       next = { href: "/night/lock", label: "Lock it in →" };
     } else {
       status = { label: selector.running, tone: "text-gold" };
-      summary = `${selector.name} · ${remaining.length} of ${nominees.length} left`;
+      summary = `${remaining.length} of ${nominees.length} still in`;
       next = {
         href: selector.href,
         label: (
