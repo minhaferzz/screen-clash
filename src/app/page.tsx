@@ -1,69 +1,138 @@
-import Image from "next/image";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { asc, desc, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { requireUser } from "@/lib/auth";
+import { getGroup, getMembership } from "@/lib/group";
+import { Nav } from "@/components/nav";
+import { CopyButton } from "@/components/copy-button";
+import { createGroup, regenerateInvite, updateMyName } from "./actions";
+import { posterUrl } from "@/lib/tmdb-images";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+export default async function Home() {
+  const user = await requireUser();
+  const membership = await getMembership();
+
+  if (!membership) {
+    const group = await getGroup();
+    return (
+      <main className="mx-auto w-full max-w-md px-6 py-24 text-center">
+        <h1 className="font-display text-6xl tracking-wide text-gold">Movie Night</h1>
+        {group ? (
+          <p className="mt-6 text-muted">
+            Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in
+            the group for the invite link.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        ) : (
+          <form action={createGroup} className="mt-10 space-y-3 text-left">
+            <p className="text-muted">No group yet. You&apos;ll be its admin.</p>
+            <input name="name" required placeholder="Group name" className="input w-full" />
+            <button className="btn-primary w-full">Create group</button>
+          </form>
+        )}
       </main>
-    </div>
+    );
+  }
+
+  const { group, role } = membership;
+  const [members, recent, inviteUrl] = await Promise.all([
+    db
+      .select({
+        id: schema.users.id,
+        name: schema.users.name,
+        email: schema.users.email,
+        role: schema.groupMembers.role,
+      })
+      .from(schema.groupMembers)
+      .innerJoin(schema.users, eq(schema.users.id, schema.groupMembers.userId))
+      .where(eq(schema.groupMembers.groupId, group.id))
+      .orderBy(asc(schema.groupMembers.joinedAt)),
+    db.query.movies.findMany({ orderBy: desc(schema.movies.cachedAt), limit: 6 }),
+    role === "admin" ? buildInviteUrl(group.inviteCode) : null,
+  ]);
+
+  return (
+    <>
+      <Nav membership={membership} />
+      <main className="mx-auto w-full max-w-5xl space-y-10 px-6 py-10">
+        <section>
+          <h1 className="font-display text-5xl tracking-wide">Welcome, {user.name}</h1>
+          <p className="mt-1 text-muted">
+            Nominations and the spinner arrive in Phase 2. For now: build up the movie library.
+          </p>
+          <Link href="/movies" className="btn-primary mt-4">
+            Search movies
+          </Link>
+        </section>
+
+        {recent.length > 0 && (
+          <section>
+            <h2 className="font-display text-2xl tracking-wide text-gold">Recently added</h2>
+            <div className="mt-3 grid grid-cols-3 gap-4 sm:grid-cols-6">
+              {recent.map((m) => (
+                <Link key={m.id} href={`/movies/${m.id}`} className="group">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={posterUrl(m.posterPath, "w342") ?? "/poster-missing.svg"}
+                    alt={m.title}
+                    className="aspect-[2/3] w-full rounded-lg object-cover transition group-hover:scale-105"
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="grid gap-6 md:grid-cols-2">
+          <div className="card p-5">
+            <h2 className="font-display text-2xl tracking-wide text-gold">
+              Members ({members.length})
+            </h2>
+            <ul className="mt-3 space-y-1">
+              {members.map((m) => (
+                <li key={m.id} className="flex justify-between text-sm">
+                  <span>{m.name}</span>
+                  <span className="text-muted">{m.role === "admin" ? "admin" : ""}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="card space-y-5 p-5">
+            <form action={updateMyName} className="space-y-2">
+              <label className="block text-sm text-muted">Your display name</label>
+              <div className="flex gap-2">
+                <input name="name" defaultValue={user.name} className="input flex-1" />
+                <button className="btn-ghost">Save</button>
+              </div>
+            </form>
+
+            {inviteUrl && (
+              <div className="space-y-2">
+                <label className="block text-sm text-muted">Invite link</label>
+                <div className="flex gap-2">
+                  <input readOnly value={inviteUrl} className="input flex-1 text-xs" />
+                  <CopyButton text={inviteUrl} />
+                </div>
+                <form action={regenerateInvite}>
+                  <button className="text-xs text-muted underline">
+                    Reset link (old one stops working)
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+    </>
   );
+}
+
+async function buildInviteUrl(code: string) {
+  const base = process.env.APP_URL?.replace(/\/$/, "");
+  if (base) return `${base}/join/${code}`;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? "http";
+  return `${proto}://${host}/join/${code}`;
 }

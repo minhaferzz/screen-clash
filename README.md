@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Movie Night
 
-## Getting Started
+Monthly movie picker for a friend group. See [PLAN.md](PLAN.md) for the roadmap.
 
-First, run the development server:
+**Phase 1 (done):** Next.js + Postgres in Docker, Cloudflare Access sign-in, group + invite links, TMDB search with a local cache of movies, cast and directors.
+
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env        # set TMDB_API_KEY and a POSTGRES_PASSWORD (also in DATABASE_URL)
+docker compose up -d db     # Postgres on localhost:5432
+npm install
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With `AUTH_MODE=dev` you sign in at `/dev-login` with any email. Use a second email
+(e.g. in a private window) to test as another member. Migrations apply automatically on startup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Changing the schema (`src/db/schema.ts`): run `npm run db:generate` and commit the new file in `drizzle/`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploying on Unraid
 
-## Learn More
+1. Copy the repo to the server (e.g. `/mnt/user/appdata/movienight/src`), or pull it with git.
+2. Create `.env` there from `.env.example`:
+   - `AUTH_MODE=cloudflare`
+   - `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` (see below)
+   - `TMDB_API_KEY`, a strong `POSTGRES_PASSWORD`
+   - `DATA_DIR=/mnt/user/appdata/movienight`
+   - `APP_URL=https://movies.yourdomain.com`
+3. With the Compose Manager plugin (or a shell): `docker compose up -d --build`.
+4. Point your Cloudflare Tunnel public hostname at `http://<unraid-ip>:3000`
+   (or `http://movienight-app-1:3000` if `cloudflared` shares a Docker network).
 
-To learn more about Next.js, take a look at the following resources:
+### Cloudflare Access
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Zero Trust → Access → Applications → **Add a self-hosted application** for your hostname.
+2. Policy: **Allow** → Include → *Emails* → your friends' addresses.
+3. Copy the application's **AUD tag** into `CF_ACCESS_AUD`, and your team domain
+   (`<team>.cloudflareaccess.com`) into `CF_ACCESS_TEAM_DOMAIN`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The app verifies the signed `Cf-Access-Jwt-Assertion` header on every request, so it can't be
+spoofed even from your LAN. The first person to open the app creates the group and becomes
+admin; everyone else joins via the invite link on the home page.
 
-## Deploy on Vercel
+### Backups
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker exec movienight-db-1 pg_dump -U movienight movienight | gzip > /mnt/user/backups/movienight-$(date +%F).sql.gz
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run that nightly from the User Scripts plugin.

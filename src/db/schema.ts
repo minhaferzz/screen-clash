@@ -1,0 +1,269 @@
+import {
+  boolean,
+  date,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+// ── People & groups ────────────────────────────────────────────────────────
+
+export const users = pgTable("users", {
+  id: id(),
+  email: text().notNull().unique(),
+  name: text().notNull(),
+  avatarUrl: text(),
+  createdAt: createdAt(),
+});
+
+export const groups = pgTable("groups", {
+  id: id(),
+  name: text().notNull(),
+  inviteCode: text().notNull().unique(),
+  createdAt: createdAt(),
+});
+
+export const memberRole = pgEnum("member_role", ["admin", "member"]);
+
+export const groupMembers = pgTable(
+  "group_members",
+  {
+    groupId: integer()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    userId: integer()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: memberRole().notNull().default("member"),
+    joinedAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.userId] })],
+);
+
+// ── TMDB cache ─────────────────────────────────────────────────────────────
+
+export const movies = pgTable("movies", {
+  id: id(),
+  tmdbId: integer().notNull().unique(),
+  title: text().notNull(),
+  originalTitle: text(),
+  releaseDate: date(),
+  year: integer(),
+  overview: text(),
+  tagline: text(),
+  posterPath: text(),
+  backdropPath: text(),
+  runtime: integer(),
+  genres: jsonb().$type<string[]>().notNull().default([]),
+  tmdbRating: real(),
+  trailerKey: text(),
+  raw: jsonb(),
+  cachedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const people = pgTable("people", {
+  id: id(),
+  tmdbId: integer().notNull().unique(),
+  name: text().notNull(),
+  /** TMDB gender: 0 unknown, 1 female, 2 male, 3 non-binary */
+  gender: integer().notNull().default(0),
+  profilePath: text(),
+});
+
+export const creditRole = pgEnum("credit_role", ["cast", "director"]);
+
+export const movieCredits = pgTable(
+  "movie_credits",
+  {
+    id: id(),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id, { onDelete: "cascade" }),
+    personId: integer()
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+    role: creditRole().notNull(),
+    character: text(),
+    order: integer().notNull().default(0),
+  },
+  (t) => [unique().on(t.movieId, t.personId, t.role)],
+);
+
+// ── Monthly cycles & the spinner ───────────────────────────────────────────
+
+export const cycleStatus = pgEnum("cycle_status", [
+  "nominating",
+  "spinning",
+  "scheduled",
+  "watched",
+]);
+
+export const cycles = pgTable(
+  "cycles",
+  {
+    id: id(),
+    groupId: integer()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    /** First day of the month, e.g. 2026-12-01 */
+    month: date().notNull(),
+    status: cycleStatus().notNull().default("nominating"),
+    /** What the spinner landed on */
+    suggestedMovieId: integer().references(() => movies.id),
+    /** What we actually watched — may differ from the suggestion or the nominees */
+    winnerMovieId: integer().references(() => movies.id),
+    overrideReason: text(),
+    watchDate: date(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.groupId, t.month)],
+);
+
+export const nominations = pgTable(
+  "nominations",
+  {
+    id: id(),
+    cycleId: integer()
+      .notNull()
+      .references(() => cycles.id, { onDelete: "cascade" }),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id),
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    eliminatedRound: integer(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.cycleId, t.movieId)],
+);
+
+export const spins = pgTable("spins", {
+  id: id(),
+  cycleId: integer()
+    .notNull()
+    .references(() => cycles.id, { onDelete: "cascade" }),
+  round: integer().notNull(),
+  eliminatedMovieId: integer()
+    .notNull()
+    .references(() => movies.id),
+  animationVariant: text(),
+  undone: boolean().notNull().default(false),
+  createdAt: createdAt(),
+});
+
+// ── Watching ───────────────────────────────────────────────────────────────
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: id(),
+    cycleId: integer()
+      .notNull()
+      .references(() => cycles.id, { onDelete: "cascade" }),
+    movieId: integer()
+      .notNull()
+      .references(() => movies.id),
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    /** 1–10 */
+    rating: integer(),
+    notes: text(),
+    favPersonId: integer().references(() => people.id),
+    favQuote: text(),
+    createdAt: createdAt(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.cycleId, t.userId)],
+);
+
+export const attendance = pgTable(
+  "attendance",
+  {
+    cycleId: integer()
+      .notNull()
+      .references(() => cycles.id, { onDelete: "cascade" }),
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    present: boolean().notNull().default(true),
+  },
+  (t) => [primaryKey({ columns: [t.cycleId, t.userId] })],
+);
+
+// ── Year-end awards ────────────────────────────────────────────────────────
+
+export const awardStatus = pgEnum("award_status", [
+  "nominating",
+  "voting",
+  "revealed",
+]);
+
+export const awardEvents = pgTable(
+  "award_events",
+  {
+    id: id(),
+    groupId: integer()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    year: integer().notNull(),
+    status: awardStatus().notNull().default("nominating"),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.groupId, t.year)],
+);
+
+export const awardCategoryType = pgEnum("award_category_type", [
+  "movie",
+  "person",
+  "member",
+]);
+
+export const awardCategories = pgTable("award_categories", {
+  id: id(),
+  eventId: integer()
+    .notNull()
+    .references(() => awardEvents.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  type: awardCategoryType().notNull(),
+  /** Restrict person nominees by TMDB gender (e.g. Best Actress = 1) */
+  genderFilter: integer(),
+  sortOrder: integer().notNull().default(0),
+});
+
+export const awardNominees = pgTable("award_nominees", {
+  id: id(),
+  categoryId: integer()
+    .notNull()
+    .references(() => awardCategories.id, { onDelete: "cascade" }),
+  movieId: integer().references(() => movies.id),
+  personId: integer().references(() => people.id),
+  userId: integer().references(() => users.id),
+  writeIn: text(),
+});
+
+export const ballots = pgTable(
+  "ballots",
+  {
+    id: id(),
+    categoryId: integer()
+      .notNull()
+      .references(() => awardCategories.id, { onDelete: "cascade" }),
+    userId: integer()
+      .notNull()
+      .references(() => users.id),
+    rankedNomineeIds: integer().array().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [unique().on(t.categoryId, t.userId)],
+);
