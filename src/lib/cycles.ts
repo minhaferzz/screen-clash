@@ -73,7 +73,7 @@ export async function getNominees(cycleId: number, groupId: number): Promise<Nom
       nominatedById: schema.users.id,
       nominatedByAvatar: schema.users.avatarUrl,
       eliminatedRound: schema.nominations.eliminatedRound,
-      justAdded: sql<boolean>`${schema.nominations.createdAt} > now() - interval '10 seconds'`,
+      justAdded: sql<boolean>`${schema.nominations.createdAt} > cast(unixepoch('subsec') * 1000 as integer) - 10000`.mapWith(Boolean),
     })
     .from(schema.nominations)
     .innerJoin(schema.movies, eq(schema.movies.id, schema.nominations.movieId))

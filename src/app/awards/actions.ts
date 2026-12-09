@@ -34,8 +34,7 @@ async function lockEvent(tx: Tx, eventId: number, groupId: number) {
   const [event] = await tx
     .select()
     .from(awardEvents)
-    .where(and(eq(awardEvents.id, eventId), eq(awardEvents.groupId, groupId)))
-    .for("update");
+    .where(and(eq(awardEvents.id, eventId), eq(awardEvents.groupId, groupId)));
   return event;
 }
 
@@ -71,8 +70,7 @@ export async function createEvent(input: {
   if (!data.nights.length) return { error: "There are no movie nights in those dates" };
 
   const result = await db.transaction(async (tx) => {
-    // One at a time: lock the group's events while checking.
-    await tx.execute(sql`select 1 from groups where id = ${group.id} for update`);
+    // Transactions run one at a time, so this check and the insert below can't race.
     const [open] = await tx
       .select({ n: count() })
       .from(awardEvents)
@@ -205,8 +203,8 @@ export async function unnominate(categoryId: number, key: string): Promise<Actio
       .delete(awardNominations)
       .where(and(eq(awardNominations.nomineeId, nominee.id), eq(awardNominations.userId, user.id)));
     // Nobody left nominating it: it's gone.
-    await tx.execute(sql`
-      delete from award_nominees n where n.id = ${nominee.id}
+    await tx.run(sql`
+      delete from award_nominees as n where n.id = ${nominee.id}
         and not exists (select 1 from award_nominations an where an.nominee_id = n.id)`);
     return { eventId: found.event.id };
   });
@@ -331,7 +329,7 @@ export async function setRevealStep(eventId: number, step: number): Promise<Acti
   if (!event) return { error: "Awards not found" };
   if (event.status !== "revealed") return { error: "Close voting first" };
   const [{ n }] = await db
-    .select({ n: sql<number>`count(distinct ${awardNominees.categoryId})::int` })
+    .select({ n: sql<number>`count(distinct ${awardNominees.categoryId})` })
     .from(awardNominees)
     .innerJoin(awardCategories, eq(awardCategories.id, awardNominees.categoryId))
     .where(and(eq(awardCategories.eventId, eventId), eq(awardNominees.onBallot, true)));

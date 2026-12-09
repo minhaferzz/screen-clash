@@ -74,8 +74,10 @@ const OVERRIDES = [
 const VARIANTS = ["burn", "shatter", "rejected", "projector", "trapdoor", "anvil", "abducted"];
 
 async function main() {
+  const { sharedClient } = await import("../src/db/client");
   const { runMigrations } = await import("../src/db/migrate");
-  await runMigrations();
+  await sharedClient().execute("pragma journal_mode = wal");
+  await runMigrations(sharedClient());
   const { db, schema } = await import("../src/db");
   const { eq, and, asc, lt, like, inArray, ne } = await import("drizzle-orm");
 

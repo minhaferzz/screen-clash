@@ -17,8 +17,7 @@ export async function setRaceMode(cycleId: number, mode: RaceMode): Promise<{ er
     const [cycle] = await tx
       .select()
       .from(cycles)
-      .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, group.id)))
-      .for("update");
+      .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, group.id)));
     if (!cycle) return "Round not found";
     if (cycle.status !== "choosing" || cycle.selector !== "race") return "This round isn't a race";
     const [run] = await tx

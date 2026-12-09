@@ -63,6 +63,15 @@ export default async function SettingsPage() {
           </DirtyForm>
         </SettingsSection>
 
+        {admin && process.env.DATABASE_URL ? (
+          // Set only on installs that came over from 1.x (see src/db/postgres-import.ts).
+          <p className="rounded-lg border border-border p-4 text-sm text-muted">
+            Your data now lives in Screen Clash&apos;s own data folder, and backups are made
+            automatically. The old Postgres database is no longer used: you can remove the
+            screen-clash-db container and the Database URL setting.
+          </p>
+        ) : null}
+
         {admin ? (
           <>
             <SettingsSection

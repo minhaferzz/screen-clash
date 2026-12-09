@@ -2,22 +2,19 @@
  * Fill a *separate* demo database with a believable group history: members, two years of
  * movie nights with nominations, spins, attendance and reviews, plus an open round.
  *
- *   npm run seed:demo                       # uses movienight_demo next to DATABASE_URL
- *   DEMO_DATABASE_URL=postgres://… npm run seed:demo
+ *   npm run seed:demo                         # data/demo.db
+ *   DEMO_DATABASE_PATH=data/other-demo.db npm run seed:demo
  *
- * Creates the database if needed, applies migrations, and refuses to touch a database
+ * Creates the database file if needed, applies migrations, and refuses to touch a file
  * whose name doesn't contain "demo" or that already has a group in it.
  * Needs TMDB_API_KEY (read from .env) for posters, cast and genres.
  */
-import postgres from "postgres";
+import path from "node:path";
 
-const base = process.env.DEMO_DATABASE_URL ?? process.env.DATABASE_URL;
-if (!base) throw new Error("Set DATABASE_URL (or DEMO_DATABASE_URL)");
-const target = new URL(base);
-if (!process.env.DEMO_DATABASE_URL) target.pathname = "/movienight_demo";
-const dbName = target.pathname.slice(1);
+const target = process.env.DEMO_DATABASE_PATH ?? "data/demo.db";
+const dbName = path.basename(target);
 if (!dbName.includes("demo")) {
-  throw new Error(`Refusing to seed "${dbName}": the demo database's name must contain "demo"`);
+  throw new Error(`Refusing to seed "${target}": the demo database's file name must contain "demo"`);
 }
 
 // Seeded RNG so every run tells the same story.
@@ -73,28 +70,19 @@ const OVERRIDES = [
 const VARIANTS = ["burn", "shatter", "rejected", "projector", "trapdoor"];
 
 async function main() {
-  // 1. Create the database if it doesn't exist yet.
-  const admin = new URL(target);
-  admin.pathname = "/postgres";
-  const adminSql = postgres(admin.toString(), { max: 1, onnotice: () => {} });
-  const [exists] = await adminSql`select 1 from pg_database where datname = ${dbName}`;
-  if (!exists) {
-    await adminSql.unsafe(`create database "${dbName.replace(/"/g, "")}"`);
-    console.log(`created database ${dbName}`);
-  }
-  await adminSql.end();
-
-  // 2. Migrate, then load the app's own modules against the demo database.
-  process.env.DATABASE_URL = target.toString();
+  // Migrate (creating the file if needed), then load the app's own modules against it.
+  process.env.DATABASE_PATH = target;
+  const { sharedClient } = await import("../src/db/client");
   const { runMigrations } = await import("../src/db/migrate");
-  await runMigrations();
+  await sharedClient().execute("pragma journal_mode = wal");
+  await runMigrations(sharedClient());
   const { db, schema } = await import("../src/db");
   const { cacheMovie } = await import("../src/lib/movies");
   const { eq, asc, and, lt } = await import("drizzle-orm");
 
   const existing = await db.select({ id: schema.groups.id }).from(schema.groups).limit(1);
   if (existing.length) {
-    throw new Error(`${dbName} already has a group in it; drop the database to reseed`);
+    throw new Error(`${dbName} already has a group in it; delete the file to reseed`);
   }
 
   // 3. Movies from TMDB.

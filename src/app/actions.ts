@@ -19,8 +19,7 @@ export async function createGroup(formData: FormData) {
   if (!name) return;
 
   await db.transaction(async (tx) => {
-    // Serialize concurrent first-run attempts; only one group may ever be created.
-    await tx.execute("lock table groups in exclusive mode");
+    // Transactions run one at a time, so only one first-run attempt can create the group.
     if (await tx.query.groups.findFirst()) return;
     const [group] = await tx
       .insert(schema.groups)
@@ -116,12 +115,11 @@ export async function setMemberRole(
   const { group } = await requireAdmin();
   const { groupMembers } = schema;
   const error = await db.transaction(async (tx) => {
-    // Lock the group's memberships so two admins stepping down at once can't leave none.
+    // Transactions run one at a time, so two admins stepping down at once can't leave none.
     const rows = await tx
       .select({ userId: groupMembers.userId, role: groupMembers.role })
       .from(groupMembers)
-      .where(eq(groupMembers.groupId, group.id))
-      .for("update");
+      .where(eq(groupMembers.groupId, group.id));
     const target = rows.find((r) => r.userId === userId);
     if (!target) return "They're not in the group";
     if (target.role === role) return null;

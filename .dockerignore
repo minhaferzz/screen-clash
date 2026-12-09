@@ -9,5 +9,6 @@ Dockerfile
 docker-compose*.yml
 .next-demo
 deploy
+!deploy/docker-entrypoint.sh
 docs
 .github

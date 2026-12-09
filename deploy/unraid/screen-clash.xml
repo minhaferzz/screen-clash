@@ -11,7 +11,7 @@
   <Project>https://github.com/minhaferzz/screen-clash</Project>
   <Overview>Screen Clash: a self-hosted movie-night picker for a friend group. Everyone nominates, a game picks the movie live on everyone's screen (a wheel, a race, head to head and more), then you log what you watched, rate it, see the stats and hold your own awards.&#xD;
 &#xD;
-Needs: the screen-clash-db template (or any PostgreSQL 16), a free TMDB API key, and Cloudflare Access in front for sign-in (a Cloudflare Tunnel is the easy way to publish it). Database migrations run by themselves on start. Open it at your public URL, not the Unraid IP: sign-in happens at Cloudflare. The first person to open it creates the group and becomes admin.&#xD;
+Needs: a free TMDB API key, and Cloudflare Access in front for sign-in (a Cloudflare Tunnel is the easy way to publish it). Everything is kept in one data folder, with a backup made there every day. Open it at your public URL, not the Unraid IP: sign-in happens at Cloudflare. The first person to open it creates the group and becomes admin.&#xD;
 &#xD;
 Setup guide: docs/DEPLOY.md in the project repo.</Overview>
   <Category>MediaApp:Video Tools: Other:</Category>
@@ -24,14 +24,16 @@ Setup guide: docs/DEPLOY.md in the project repo.</Overview>
   <DateInstalled/>
   <DonateText/>
   <DonateLink/>
-  <Requires>The screen-clash-db template (or another PostgreSQL 16), a TMDB API key, and a Cloudflare Access application for sign-in.</Requires>
+  <Requires>A TMDB API key and a Cloudflare Access application for sign-in.</Requires>
   <Config Name="Web port" Target="3000" Default="3000" Mode="tcp" Description="Point your Cloudflare Tunnel at http://[Unraid IP]:this port. Don't forward it to the internet directly: Cloudflare Access is what signs people in." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
-  <Config Name="Database URL" Target="DATABASE_URL" Default="" Description="postgres://movienight:[database password]@[Unraid IP]:5432/movienight, with the password and port from screen-clash-db. If the password has / @ : or + in it, URL-encode them (or pick one without)." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Data folder" Target="/data" Default="/mnt/user/appdata/screen-clash/data" Mode="rw" Description="The database, profile photos and the daily backups (in backups/). Back this folder up with the rest of appdata." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/screen-clash/data</Config>
   <Config Name="TMDB API key" Target="TMDB_API_KEY" Default="" Description="Free from themoviedb.org → Settings → API. The v3 API Key or the v4 Read Access Token both work. Used for search, posters, cast and genres." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Public URL" Target="APP_URL" Default="" Description="The address friends use, e.g. https://movies.example.com. Used in invite links." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Cloudflare team domain" Target="CF_ACCESS_TEAM_DOMAIN" Default="" Description="From Cloudflare Zero Trust, e.g. yourteam.cloudflareaccess.com. Sign-in checks the Access token against it." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Cloudflare Access AUD tag" Target="CF_ACCESS_AUD" Default="" Description="Zero Trust → Access → Applications → your app → Application Audience (AUD) Tag." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Sign-in mode" Target="AUTH_MODE" Default="cloudflare" Description="Leave as cloudflare. (dev is refused in this image: it lets anyone sign in as anyone.)" Type="Variable" Display="advanced" Required="true" Mask="false">cloudflare</Config>
+  <Config Name="Backups to keep (days)" Target="BACKUP_KEEP_DAYS" Default="14" Description="A backup is made in the data folder's backups/ every day; older ones are deleted. 0 turns backups off." Type="Variable" Display="advanced" Required="false" Mask="false">14</Config>
+  <Config Name="Database URL" Target="DATABASE_URL" Default="" Description="Only when upgrading from 1.x: leave your existing Database URL here for the first start, which copies everything over. Remove it (and the screen-clash-db container) afterwards. New installs leave it empty." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="Radarr URL" Target="RADARR_URL" Default="" Description="Optional, e.g. http://[Unraid IP]:7878. Lets admins send a movie to Radarr, which adds it and searches for it." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="Radarr API key" Target="RADARR_API_KEY" Default="" Description="Optional. Radarr → Settings → General → API Key." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="Radarr root folder" Target="RADARR_ROOT_FOLDER" Default="" Description="Optional. Defaults to Radarr's first root folder." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
