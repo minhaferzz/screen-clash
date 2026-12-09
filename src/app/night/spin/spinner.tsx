@@ -133,6 +133,8 @@ export function Spinner({
 
   const [rotation, setRotation] = useState(0);
   const [blur, setBlur] = useState(0);
+  /** Where the current spin will land; labels orient for it so they don't flip mid-spin. */
+  const [labelRotation, setLabelRotation] = useState<number | null>(null);
   const [anim, setAnim] = useState<Anim | null>(null);
   /**
    * The movie we just threw out. Hidden from the wheel until the refreshed nominee list
@@ -180,6 +182,7 @@ export function Spinner({
     setFight(null);
     setOverlay(null);
     setBlur(0);
+    setLabelRotation(null);
     setAnim({
       lineup: movies,
       ejectedId: e.eliminatedMovieId,
@@ -235,6 +238,7 @@ export function Spinner({
       lastR = r;
     };
 
+    setLabelRotation(target);
     fx(() => sfx.whoosh());
     const firstLeg = fakeOut ? stopShort : target;
     if (!(await tween(id, I.spin, (p) => turn(start + (firstLeg - start) * easeOutQuart(p)))))
@@ -291,6 +295,7 @@ export function Spinner({
     // 5. Close the gap. Counter-rotating by the shrinking slice's drift keeps it under the pointer.
     const centerAt = (w: number) => (360 * (k + w / 2)) / (n - 1 + w);
     const finalRotation = target + centerAt(1) - centerAt(0);
+    setLabelRotation(null); // the wheel barely moves from here on
     if (
       !(await tween(id, I.close, (p) => {
         const w = 1 - easeInOut(p);
@@ -393,6 +398,7 @@ export function Spinner({
             <Wheel
               movies={anim.lineup}
               rotation={rotation}
+              labelRotation={labelRotation ?? undefined}
               blur={blur}
               ejecting={
                 anim.phase === "eject"

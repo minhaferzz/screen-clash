@@ -29,6 +29,7 @@ export function Wheel({
   movies,
   weights,
   rotation,
+  labelRotation,
   transitionMs = 0,
   ejecting,
   hiddenId,
@@ -37,6 +38,12 @@ export function Wheel({
   movies: WheelSlice[];
   weights?: number[];
   rotation: number;
+  /**
+   * The rotation the labels orient for (which half of the screen they read on). Pin it to
+   * where a spin will land so titles don't flip back and forth as slices pass top and bottom.
+   * Defaults to `rotation`.
+   */
+  labelRotation?: number;
   /** CSS transition for rotation changes (the spin); 0 for frame-by-frame updates */
   transitionMs?: number;
   ejecting?: Ejecting | null;
@@ -82,7 +89,7 @@ export function Wheel({
 
       {resting.map((s) => (
         <g key={s.m.movieId} transform={`rotate(${s.mid})`}>
-          <SliceBody movie={s.m} sweep={s.sweep} flip={onLeft(s.mid + rotation)} />
+          <SliceBody movie={s.m} sweep={s.sweep} flip={onLeft(s.mid + (labelRotation ?? rotation))} />
         </g>
       ))}
 
@@ -127,7 +134,7 @@ export function Wheel({
             p={ejecting.progress}
             movie={thrown.m}
             sweep={thrown.sweep}
-            screenAngle={thrown.mid + rotation}
+            screenAngle={thrown.mid + (labelRotation ?? rotation)}
           />
         </g>
       )}
