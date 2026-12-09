@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "../shared/game-backend";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -10,7 +10,7 @@ import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settin
 import { Champion } from "../shared/champion";
 import { ChanceAside } from "../shared/chance-aside";
 import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
-import { spin, type SpinResult } from "../actions";
+import type { SpinResult } from "../actions";
 import { PotatoRing } from "./potato-ring";
 import { hopDelays, hopPath, hopsOf } from "./path";
 import { useSequence } from "../shared/use-sequence";
@@ -51,7 +51,7 @@ export function HotPotato({
   nominees: Movie[];
   log: { id: number; round: number; title: string }[];
 }) {
-  const router = useRouter();
+  const { actions, refresh } = useGameBackend();
   const byId = new Map(nominees.map((n) => [n.movieId, n]));
   const remaining = nominees.filter((n) => n.eliminatedRound === null);
   const settings = useShowSettings();
@@ -83,7 +83,7 @@ export function HotPotato({
     const lineup = e.wheel.map((id) => byId.get(id));
     const k = e.wheel.indexOf(e.eliminatedMovieId);
     if (lineup.some((m) => !m) || k < 0) {
-      router.refresh();
+      refresh();
       return;
     }
     const id = seq.begin();
@@ -128,7 +128,7 @@ export function HotPotato({
     setBanner({ title: `💥 KABOOM! ${loser.title}`, sub: `RIP, ${loser.nominatedBy}'s pick` });
     if (!(await wait(id, BOOM_MS))) return;
     setShow(null);
-    router.refresh();
+    refresh();
 
     // One left: the reveal.
     if (movies.length === 2) {
@@ -157,7 +157,7 @@ export function HotPotato({
       setShow(null);
       setBanner(null);
       setOverlay(null);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -227,7 +227,7 @@ export function HotPotato({
             waiting={waiting}
             label="Light the fuse"
             disabled={busy || remaining.length < 2}
-            onPlay={() => void act(() => spin(cycleId))}
+            onPlay={() => void act(() => actions.spin(cycleId))}
             onSkip={seq.skip}
           />
         )}

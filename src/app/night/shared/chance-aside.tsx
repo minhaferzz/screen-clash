@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "./game-backend";
 import { ShowSettingsCard } from "../spin/show-settings-card";
-import { resetRound, undoSpin } from "../actions";
 import { HouseRules } from "./house-rules";
 import { KnockoutLog } from "./knockout-log";
 
@@ -36,7 +35,7 @@ export function ChanceAside({
   /** The game's own house rules, if any */
   rules?: React.ReactNode;
 }) {
-  const router = useRouter();
+  const { actions, navigate } = useGameBackend();
   return (
     <aside className="min-w-0 space-y-4 text-sm">
       <KnockoutLog
@@ -52,12 +51,12 @@ export function ChanceAside({
         disabled={disabled}
         onUndo={() => {
           onUndo?.();
-          act(() => undoSpin(cycleId));
+          act(() => actions.undoSpin(cycleId));
         }}
         onReset={() =>
           act(async () => {
-            const out = await resetRound(cycleId);
-            if (!out.error) router.push("/night");
+            const out = await actions.resetRound(cycleId);
+            if (!out.error) navigate("/night");
             return out;
           })
         }

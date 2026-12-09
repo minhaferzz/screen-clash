@@ -22,10 +22,18 @@ export default async function Home() {
       <main className="mx-auto w-full max-w-md px-4 py-16 text-center sm:px-6 sm:py-24">
         <h1 className="font-display text-5xl tracking-wide text-gold sm:text-6xl">Screen Clash</h1>
         {group ? (
-          <p className="mt-6 text-muted">
-            Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in the
-            group for the invite link.
-          </p>
+          <>
+            <p className="mt-6 text-muted">
+              Hi {user.name}! You&apos;re not in <strong>{group.name}</strong> yet. Ask someone in
+              the group for the invite link.
+            </p>
+            <p className="mt-4 text-sm text-muted">
+              While you wait,{" "}
+              <Link href="/games" className="text-gold hover:underline">
+                try the games we pick movies with →
+              </Link>
+            </p>
+          </>
         ) : (
           <form action={createGroup} className="mt-10 space-y-3 text-left">
             <p className="text-muted">No group yet. You&apos;ll be its admin.</p>

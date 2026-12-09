@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "../shared/game-backend";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -16,8 +16,6 @@ import { FaceOff, Objection, WinnerReveal, type StageMovie } from "../spin/stage
 import { sfx, unlockAudio } from "../spin/sfx";
 import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settings";
 import { ShowSettingsCard } from "../spin/show-settings-card";
-import { resetRound } from "../actions";
-import { castVote, pickWinner, setLiveVotes, showVotes, undoPick } from "./actions";
 import { VotePanel } from "./vote-panel";
 import { MatchupStage, type Decision } from "./matchup-stage";
 import { BracketView } from "./bracket-view";
@@ -54,7 +52,7 @@ export function HeadToHead({
   /** Votes on the current matchup, while live votes are on */
   votes: VoteState | null;
 }) {
-  const router = useRouter();
+  const { actions, refresh, navigate } = useGameBackend();
   const byId = new Map(movies.map((m) => [m.movieId, m]));
   const settings = useShowSettings();
   const intensity = effectiveIntensity(settings);
@@ -110,7 +108,7 @@ export function HeadToHead({
     setShowing({ matchupId: e.matchupId, winner: e.winnerMovieId, by: e.by });
     sfx.punch();
     later(250, () => sfx.stamp());
-    router.refresh();
+    refresh();
 
     const linger = LINGER_MS[intensity];
     later(linger, () => {
@@ -134,13 +132,13 @@ export function HeadToHead({
 
   const connected = useCycleEvents(cycleId, (e) => {
     if (e.type === "matchup") show(e);
-    else if (e.type === "vote") router.refresh();
+    else if (e.type === "vote") refresh();
     else {
       // An undo can reopen a matchup we've already shown; let it be decided again.
       seen.current.clear();
       setShowing(null);
       setOverlay(null);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -151,7 +149,7 @@ export function HeadToHead({
       const out = await run();
       if (out.error) {
         setError(out.error);
-        router.refresh();
+        refresh();
       }
       // If the live connection is down, show our own result.
       if (out.event) show(out.event);
@@ -165,7 +163,7 @@ export function HeadToHead({
     sfx.scratch();
     window.setTimeout(() => sfx.stamp(), 250);
     setOverlay({ kind: "objection", movie });
-    window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
+    window.setTimeout(() => navigate("/night/lock?objection=1"), 1600);
   }
 
   const a = current ? byId.get(current.a) : undefined;
@@ -204,8 +202,8 @@ export function HeadToHead({
           myVote={voteHere?.mine ?? null}
           onPick={(movieId) => {
             unlockAudio();
-            if (voteHere) void act(() => castVote(cycleId, current.id, movieId));
-            else void act(() => pickWinner(cycleId, current.id, movieId));
+            if (voteHere) void act(() => actions.castVote(cycleId, current.id, movieId));
+            else void act(() => actions.pickWinner(cycleId, current.id, movieId));
           }}
           footer={
             voteHere && (
@@ -214,10 +212,10 @@ export function HeadToHead({
                 a={a}
                 b={b}
                 disabled={busy}
-                onShow={() => void act(() => showVotes(cycleId, current.id))}
+                onShow={() => void act(() => actions.showVotes(cycleId, current.id))}
                 onPick={(movieId) => {
                   unlockAudio();
-                  void act(() => pickWinner(cycleId, current.id, movieId));
+                  void act(() => actions.pickWinner(cycleId, current.id, movieId));
                 }}
               />
             )
@@ -241,12 +239,12 @@ export function HeadToHead({
             disabled={busy || showing !== null}
             onUndo={() => {
               seen.current.clear();
-              void act(() => undoPick(cycleId));
+              void act(() => actions.undoPick(cycleId));
             }}
             onReset={() =>
               void act(async () => {
-                const out = await resetRound(cycleId);
-                if (!out.error) router.push("/night");
+                const out = await actions.resetRound(cycleId);
+                if (!out.error) navigate("/night");
                 return out;
               })
             }
@@ -260,7 +258,7 @@ export function HeadToHead({
               }
               on={liveVotes}
               disabled={busy || showing !== null}
-              onChange={(on) => void act(() => setLiveVotes(cycleId, on))}
+              onChange={(on) => void act(() => actions.setLiveVotes(cycleId, on))}
             />
           </HouseRules>
           <p className="flex items-center gap-2 px-1 text-xs text-muted">
@@ -281,7 +279,7 @@ export function HeadToHead({
           stage={overlay.stage}
           title="The bracket has chosen"
           curtains={TIMING[intensity].curtains}
-          onLock={() => router.push("/night/lock")}
+          onLock={() => navigate("/night/lock")}
           onObjection={() => objection(overlay.movie)}
           onClose={() => setOverlay(null)}
         />

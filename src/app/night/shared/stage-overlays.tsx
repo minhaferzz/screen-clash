@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "./game-backend";
 import { useState } from "react";
 import { FaceOff, Objection, WinnerReveal, type StageMovie } from "../spin/stage";
 import { sfx, unlockAudio } from "../spin/sfx";
@@ -12,7 +12,7 @@ export type StageOverlay =
 
 /** The full-screen moments every selector shares: face-off, winner reveal, OBJECTION. */
 export function useStageOverlay() {
-  const router = useRouter();
+  const { navigate } = useGameBackend();
   const [overlay, setOverlay] = useState<StageOverlay | null>(null);
 
   /** Record scratch, VETOED, then off to lock in something else. */
@@ -21,7 +21,7 @@ export function useStageOverlay() {
     sfx.scratch();
     window.setTimeout(() => sfx.stamp(), 250);
     setOverlay({ kind: "objection", movie });
-    window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
+    window.setTimeout(() => navigate("/night/lock?objection=1"), 1600);
   }
 
   return { overlay, setOverlay, objection };
@@ -41,7 +41,7 @@ export function StageOverlays({
   onClose: () => void;
   onObjection: (movie: StageMovie) => void;
 }) {
-  const router = useRouter();
+  const { navigate } = useGameBackend();
   if (!overlay) return null;
   if (overlay.kind === "faceoff") return <FaceOff a={overlay.a} b={overlay.b} />;
   if (overlay.kind === "objection") return <Objection movie={overlay.movie} />;
@@ -51,7 +51,7 @@ export function StageOverlays({
       stage={overlay.stage}
       title={title}
       curtains={curtains}
-      onLock={() => router.push("/night/lock")}
+      onLock={() => navigate("/night/lock")}
       onObjection={() => onObjection(overlay.movie)}
       onClose={onClose}
     />

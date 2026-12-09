@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "../shared/game-backend";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -11,8 +11,6 @@ import { TIMING, effectiveIntensity, useShowSettings } from "../spin/show-settin
 import { ShowSettingsCard } from "../spin/show-settings-card";
 import { HouseRules } from "../shared/house-rules";
 import { Champion } from "../shared/champion";
-import { resetRound } from "../actions";
-import { openDoor, setMysteryMode, undoDoor } from "./actions";
 import { Door, type DoorLook } from "./door";
 import { ModePicker } from "../shared/mode-picker";
 
@@ -46,7 +44,7 @@ export function MysteryPick({
   /** The pick, once the doors have decided */
   pick: number | null;
 }) {
-  const router = useRouter();
+  const { actions, refresh, navigate } = useGameBackend();
   const byId = new Map(movies.map((m) => [m.movieId, m]));
   const settings = useShowSettings();
   const intensity = effectiveIntensity(settings);
@@ -100,7 +98,7 @@ export function MysteryPick({
     setError(null);
     setKnown((k) => new Map(k).set(e.door, e.movieId));
     sfx.whoosh();
-    router.refresh();
+    refresh();
     const movie = byId.get(e.movieId);
     if (mode === "knockout" && movie) {
       later(500, () => sfx.stamp());
@@ -126,7 +124,7 @@ export function MysteryPick({
       setLastOpen(false);
       setOverlay(null);
       setHolding(false);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -137,7 +135,7 @@ export function MysteryPick({
       const out = await run();
       if (out.error) {
         setError(out.error);
-        router.refresh();
+        refresh();
       }
       if (out.event) show(out.event);
     } finally {
@@ -150,7 +148,7 @@ export function MysteryPick({
     sfx.scratch();
     window.setTimeout(() => sfx.stamp(), 250);
     setOverlay({ kind: "objection", movie });
-    window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
+    window.setTimeout(() => navigate("/night/lock?objection=1"), 1600);
   }
 
   function lookOf(d: DoorView, movieId: number | null): DoorLook {
@@ -212,7 +210,7 @@ export function MysteryPick({
                     ) {
                       return;
                     }
-                    void act(() => openDoor(cycleId, d.number));
+                    void act(() => actions.openDoor(cycleId, d.number));
                   }}
                 />
               </li>
@@ -241,12 +239,12 @@ export function MysteryPick({
             seen.current.clear();
             setKnown(new Map());
             setLastOpen(false);
-            void act(() => undoDoor(cycleId));
+            void act(() => actions.undoDoor(cycleId));
           }}
           onReset={() =>
             void act(async () => {
-              const out = await resetRound(cycleId);
-              if (!out.error) router.push("/night");
+              const out = await actions.resetRound(cycleId);
+              if (!out.error) navigate("/night");
               return out;
             })
           }
@@ -257,7 +255,7 @@ export function MysteryPick({
             mode={mode}
             locked={opened > 0}
             lockedHint="Undo back to no open doors to change it."
-            onChange={(m) => void act(() => setMysteryMode(cycleId, m))}
+            onChange={(m) => void act(() => actions.setMysteryMode(cycleId, m))}
           />
         </HouseRules>
         <div className="space-y-4">
@@ -278,7 +276,7 @@ export function MysteryPick({
           stage={overlay.stage}
           title="Behind the door"
           curtains={TIMING[intensity].curtains}
-          onLock={() => router.push("/night/lock")}
+          onLock={() => navigate("/night/lock")}
           onObjection={() => objection(overlay.movie)}
           onClose={() => setOverlay(null)}
         />

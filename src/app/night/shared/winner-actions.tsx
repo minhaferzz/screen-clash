@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useGameBackend } from "./game-backend";
 
 const SIZE = {
   /** Under the champion, on the page */
@@ -28,9 +29,14 @@ export function WinnerActions({
   className?: string;
 }) {
   const s = SIZE[size];
+  const { demo, navigate } = useGameBackend();
   return (
     <div className={`flex flex-wrap justify-center gap-3 ${className}`}>
-      {onLock === "link" ? (
+      {onLock === "link" && demo ? (
+        <button className={`btn-primary ${s}`} onClick={() => navigate("/night/lock")}>
+          Lock it in →
+        </button>
+      ) : onLock === "link" ? (
         <Link href="/night/lock" className={`btn-primary ${s}`}>
           Lock it in →
         </Link>

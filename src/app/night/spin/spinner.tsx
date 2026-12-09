@@ -1,7 +1,7 @@
 "use client";
 
+import { useGameBackend } from "../shared/game-backend";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -15,7 +15,7 @@ import { PlayControl } from "../shared/play-control";
 import { useCooldown } from "../shared/use-cooldown";
 import { useSequence } from "../shared/use-sequence";
 import { TIMING, effectiveIntensity, useShowSettings } from "./show-settings";
-import { resetRound, respin, spin, undoSpin, type SpinResult } from "../actions";
+import type { SpinResult } from "../actions";
 
 type WheelMovie = StageMovie & { eliminatedRound: number | null };
 
@@ -122,7 +122,7 @@ export function Spinner({
   log: { id: number; round: number; title: string }[];
   locked: boolean;
 }) {
-  const router = useRouter();
+  const { actions, refresh, navigate, demo } = useGameBackend();
   const byId = new Map(nominees.map((n) => [n.movieId, n]));
   const remaining = nominees.filter((n) => n.eliminatedRound === null);
   const settings = useShowSettings();
@@ -162,7 +162,7 @@ export function Spinner({
     const lineup = e.wheel.map((id) => byId.get(id));
     const k = e.wheel.indexOf(e.eliminatedMovieId);
     if (lineup.some((m) => !m) || k < 0) {
-      router.refresh(); // our copy is stale; just catch up
+      refresh(); // our copy is stale; just catch up
       return;
     }
     const id = seq.begin();
@@ -303,7 +303,7 @@ export function Spinner({
     setRotation(finalRotation);
     setLastEjected(e.eliminatedMovieId);
     setAnim(null);
-    router.refresh();
+    refresh();
 
     // 6. One left: the winner's reveal.
     if (n === 2) {
@@ -345,7 +345,7 @@ export function Spinner({
       if (e.type === "undo" || e.type === "reset") cool.clear();
       setLastEjected(null);
       setOverlay(null);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -368,7 +368,7 @@ export function Spinner({
     sfx.scratch();
     window.setTimeout(() => sfx.stamp(), 250);
     setOverlay({ kind: "objection", movie });
-    window.setTimeout(() => router.push("/night/lock?objection=1"), 1600);
+    window.setTimeout(() => navigate("/night/lock?objection=1"), 1600);
   }
 
   const animating = seq.running || (overlay !== null && overlay.kind !== "reveal");
@@ -467,7 +467,7 @@ export function Spinner({
             waiting={waiting}
             label="SPIN"
             disabled={!canSpin}
-            onPlay={() => void act(() => spin(cycleId))}
+            onPlay={() => void act(() => actions.spin(cycleId))}
             onSkip={skip}
             className="mt-10"
           />
@@ -511,14 +511,14 @@ export function Spinner({
           </header>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { label: "Undo", icon: "↩", run: () => act(() => undoSpin(cycleId)) },
-              { label: "Re-spin", icon: "↻", run: () => act(() => respin(cycleId)) },
+              { label: "Undo", icon: "↩", run: () => act(() => actions.undoSpin(cycleId)) },
+              { label: "Re-spin", icon: "↻", run: () => act(() => actions.respin(cycleId)) },
               {
                 label: "Reset",
                 icon: "⟲",
                 run: () => {
                   if (window.confirm("Put every movie back and reopen nominations?")) {
-                    void act(() => resetRound(cycleId));
+                    void act(() => actions.resetRound(cycleId));
                   }
                 },
               },
@@ -537,9 +537,11 @@ export function Spinner({
               </button>
             ))}
           </div>
-          <Link href="/night/lock" className="block text-xs text-gold hover:underline">
-            Skip the wheel and pick →
-          </Link>
+          {!demo && (
+            <Link href="/night/lock" className="block text-xs text-gold hover:underline">
+              Skip the wheel and pick →
+            </Link>
+          )}
         </section>
 
         <ShowSettingsCard violenceToggle />
@@ -553,7 +555,7 @@ export function Spinner({
           movie={overlay.movie}
           stage={overlay.stage}
           curtains={TIMING[effectiveIntensity(settings)].curtains}
-          onLock={() => router.push("/night/lock")}
+          onLock={() => navigate("/night/lock")}
           onObjection={() => objection(overlay.movie)}
           onClose={() => setOverlay(null)}
         />

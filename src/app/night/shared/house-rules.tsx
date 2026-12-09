@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useGameBackend } from "./game-backend";
 
 /**
  * A selector's House rules panel: its own switches (children), Undo, Start over (which
@@ -23,6 +24,7 @@ export function HouseRules({
   children?: React.ReactNode;
 }) {
   const Noun = noun[0].toUpperCase() + noun.slice(1);
+  const { demo } = useGameBackend();
   return (
     <section className="card space-y-3 p-4">
       <header>
@@ -54,9 +56,11 @@ export function HouseRules({
           Start over
         </button>
       </div>
-      <Link href="/night/lock" className="block text-xs text-gold hover:underline">
-        Skip {noun} and pick →
-      </Link>
+      {!demo && (
+        <Link href="/night/lock" className="block text-xs text-gold hover:underline">
+          Skip {noun} and pick →
+        </Link>
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "../shared/game-backend";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -13,7 +13,7 @@ import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
 import { useSequence } from "../shared/use-sequence";
 import { useCooldown } from "../shared/use-cooldown";
 import { PlayControl } from "../shared/play-control";
-import { spin, type SpinResult } from "../actions";
+import type { SpinResult } from "../actions";
 import { PegBoard } from "./peg-board";
 import { PEG_ROWS, dropPath } from "./path";
 
@@ -46,7 +46,7 @@ export function PrizeDrop({
   nominees: Movie[];
   log: { id: number; round: number; title: string }[];
 }) {
-  const router = useRouter();
+  const { actions, refresh } = useGameBackend();
   const byId = new Map(nominees.map((n) => [n.movieId, n]));
   const remaining = nominees.filter((n) => n.eliminatedRound === null);
   const settings = useShowSettings();
@@ -78,7 +78,7 @@ export function PrizeDrop({
     const lineup = e.wheel.map((id) => byId.get(id));
     const k = e.wheel.indexOf(e.eliminatedMovieId);
     if (lineup.some((m) => !m) || k < 0) {
-      router.refresh();
+      refresh();
       return;
     }
     const id = seq.begin();
@@ -119,7 +119,7 @@ export function PrizeDrop({
     setBanner({ title: `${loser.title} is out`, sub: `Sorry, ${loser.nominatedBy}` });
     if (!(await wait(id, OUT_MS))) return;
     setShow(null);
-    router.refresh();
+    refresh();
 
     // One left: the reveal.
     if (movies.length === 2) {
@@ -148,7 +148,7 @@ export function PrizeDrop({
       setShow(null);
       setBanner(null);
       setOverlay(null);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -215,7 +215,7 @@ export function PrizeDrop({
             waiting={waiting}
             label="Drop the token"
             disabled={busy || remaining.length < 2}
-            onPlay={() => void act(() => spin(cycleId))}
+            onPlay={() => void act(() => actions.spin(cycleId))}
             onSkip={seq.skip}
           />
         )}

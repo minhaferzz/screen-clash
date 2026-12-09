@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useGameBackend } from "../shared/game-backend";
 import { useEffect, useRef, useState } from "react";
 import { useCycleEvents } from "@/lib/use-cycle-events";
 import type { CycleEvent } from "@/lib/realtime-shared";
@@ -15,8 +15,7 @@ import { StageOverlays, useStageOverlay } from "../shared/stage-overlays";
 import { useSequence } from "../shared/use-sequence";
 import { useCooldown } from "../shared/use-cooldown";
 import { PlayControl } from "../shared/play-control";
-import { spin, type SpinResult } from "../actions";
-import { setRaceMode } from "./actions";
+import type { SpinResult } from "../actions";
 import { placesFor, raceFrames, type Frame } from "./path";
 import { RaceTrack } from "./race-track";
 import { StartingLights } from "./starting-lights";
@@ -55,7 +54,7 @@ export function TheRace({
   nominees: Movie[];
   log: { id: number; round: number; title: string }[];
 }) {
-  const router = useRouter();
+  const { actions, refresh } = useGameBackend();
   const byId = new Map(nominees.map((n) => [n.movieId, n]));
   const remaining = nominees.filter((n) => n.eliminatedRound === null);
   const settings = useShowSettings();
@@ -87,7 +86,7 @@ export function TheRace({
     const lineup = e.wheel.map((id) => byId.get(id));
     const k = e.wheel.indexOf(e.eliminatedMovieId);
     if (lineup.some((m) => !m) || k < 0) {
-      router.refresh();
+      refresh();
       return;
     }
     const id = seq.begin();
@@ -149,7 +148,7 @@ export function TheRace({
     if (!(await wait(id, RESULT_MS))) return;
     setStepMs(0);
     setShow(null);
-    router.refresh();
+    refresh();
 
     // One left: the reveal.
     if (decided) {
@@ -177,7 +176,7 @@ export function TheRace({
       setShow(null);
       setBanner(null);
       setOverlay(null);
-      router.refresh();
+      refresh();
     }
   });
 
@@ -250,7 +249,7 @@ export function TheRace({
             waiting={waiting}
             label={mode === "final" || remaining.length === 2 ? "Start the race" : "Run a heat"}
             disabled={busy || remaining.length < 2}
-            onPlay={() => void act(() => spin(cycleId))}
+            onPlay={() => void act(() => actions.spin(cycleId))}
             onSkip={seq.skip}
           />
         )}
@@ -275,7 +274,7 @@ export function TheRace({
             mode={mode}
             locked={log.length > 0}
             lockedHint="Undo back to the start to change it."
-            onChange={(m) => void act(() => setRaceMode(cycleId, m))}
+            onChange={(m) => void act(() => actions.setRaceMode(cycleId, m))}
           />
         }
       />
