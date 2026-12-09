@@ -11,6 +11,8 @@ import { AvatarPicker } from "./avatar-picker";
 import { MemberRoles } from "./member-roles";
 import { asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { needsDataVolume } from "@/lib/upgrade-notice";
+import { UpgradeNotice } from "@/components/upgrade-notice";
 
 /**
  * Settings, in sections: you, the group, and how the movie gets picked. Members see their
@@ -42,6 +44,7 @@ export default async function SettingsPage() {
       <Nav membership={membership} />
       <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-10 md:max-w-4xl">
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">Settings</h1>
+        {admin && needsDataVolume() && <UpgradeNotice />}
 
         <SettingsSection title="You" about="How the group sees you.">
           <AvatarPicker userId={user.id} name={user.name} url={user.avatarUrl} />
