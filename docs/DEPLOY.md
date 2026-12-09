@@ -4,7 +4,7 @@ Unraid (with the Docker templates or Docker Compose), published to friends throu
 Nothing here runs until you do these steps.
 
 ```
-GitHub (push to main) ──Action──▶ ghcr.io/<you>/screen-clash:latest
+GitHub (push tag v*) ──Action──▶ ghcr.io/<you>/screen-clash:latest
                                           │ docker compose pull
 Unraid /mnt/user/appdata/screen-clash/ ─────┘
   ├─ docker-compose.yml   (from deploy/)
@@ -18,7 +18,7 @@ Friend ─▶ Cloudflare Access (email check) ─▶ Tunnel ─▶ cloudflared �
 
 | File | What it does |
 |---|---|
-| `.github/workflows/publish-image.yml` | Builds the image on every push to `main` (and `v*` tags) and pushes it to GHCR. |
+| `.github/workflows/publish-image.yml` | Builds the image on every push to `main` (`:edge`) and every `v*` tag (`:latest` and the version) and pushes it to GHCR. |
 | `deploy/docker-compose.yml` | Production stack: `db`, `app` (pulled from GHCR), optional `cloudflared`. |
 | `deploy/.env.example` | Every production setting, with notes. |
 | `deploy/backup.sh` | Nightly `pg_dump`, verified, with pruning. For Unraid User Scripts. |
@@ -29,12 +29,12 @@ The root `docker-compose.yml` stays as the local/dev stack that builds from sour
 
 ## 1. Publish the image (one time)
 
-1. Push this repo to GitHub. The Action runs on the next push to `main`; check **Actions** for a green run.
+1. Push this repo to GitHub, then cut a first release: `git tag v1.0.0 && git push --tags`. Check **Actions** for a green run. The templates and compose file pull `:latest`, which only exists once a release has been tagged.
 2. The image appears under your profile → **Packages** → `screen-clash`. It starts **private**. Either:
    - make it public (Package settings → Change visibility), or
    - keep it private and log Unraid in once: create a GitHub token with only `read:packages`, then on Unraid run
      `docker login ghcr.io -u <github-user>` and paste the token as the password.
-3. Releases: `git tag v1.0.0 && git push --tags` publishes `:1.0.0` and `:1.0` too. Pin `APP_TAG` to one of those if you only want updates when you choose.
+3. Releases: each `git tag vX.Y.Z && git push --tags` moves `:latest` and publishes `:X.Y.Z` and `:X.Y`. Pushes to `main` only update `:edge`, so the server only sees an update when you release. Use `:edge` (`APP_TAG=edge`) for a server that should follow every push, or pin a version to update only when you change it.
 
 ## 2. Cloudflare (one time)
 
