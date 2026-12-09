@@ -15,7 +15,7 @@ PostgreSQL 16 with the user and database Screen Clash expects (both "movienight"
   <Category>Tools: Other:</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/deploy/unraid/screen-clash-db.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/public/icon-512.png</Icon>
+  <Icon>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/docs/brand/icon-round-512.png</Icon>
   <ExtraParams/>
   <PostArgs/>
   <CPUset/>
