@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 const KEY = "mn-upgrade-notice-2.0";
+/** Why 2.0 needs /data, and the steps in full. */
+const WHY_URL = "https://github.com/minhaferzz/screen-clash/issues/3";
 const listeners = new Set<() => void>();
 
 function subscribe(cb: () => void) {
@@ -33,7 +35,15 @@ export function UpgradeNotice() {
         Compose: add <Code>- ./data:/data</Code> under the app&apos;s volumes.
       </p>
       <p className="text-muted">
-        Keep your Database URL as it is; 2.0 copies your data over on first start.
+        Keep your Database URL as it is; 2.0 copies your data over on first start.{" "}
+        <a
+          href={WHY_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="text-gold hover:underline"
+        >
+          Why? →
+        </a>
       </p>
     </section>
   );
