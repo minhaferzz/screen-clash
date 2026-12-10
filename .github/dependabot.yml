@@ -1,0 +1,34 @@
+# Opens pull requests to keep dependencies current; .github/workflows/check.yml tests each one.
+# Security fixes come separately (and right away) once "Dependabot security updates" is on in
+# the repo's Settings → Code security.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # next, @next/env and eslint-config-next are pinned to the same version: move them together.
+      next:
+        patterns: ["next", "@next/*", "eslint-config-next"]
+      # Everything else that isn't a major version, in one PR a week.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Bump its major by hand, to match the Node version in the Dockerfile.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

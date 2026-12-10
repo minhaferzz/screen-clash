@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Our own build output: the demo build (npm run dev:demo) and the bundled server.
+    ".next-demo/**",
+    "dist/**",
   ]),
 ]);
 
