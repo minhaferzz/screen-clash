@@ -31,7 +31,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-  # Builds the image without pushing it, so base-image and Dockerfile changes are tested too.
+  # Builds the image without pushing it and starts it, so base-image and Dockerfile changes
+  # are tested too, and so is the bundled server, which only runs in the image.
   image:
     runs-on: ubuntu-latest
     steps:
@@ -44,4 +45,29 @@ jobs:
           context: .
           platforms: linux/amd64
           push: false
+          load: true
+          tags: screen-clash:check
           cache-from: type=gha
+
+      - name: Start the image with /data mapped; health should pass
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          docker run -d --name app -p 3000:3000 -v "$RUNNER_TEMP/data:/data" -e AUTH_MODE=cloudflare screen-clash:check
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then echo; exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" != "true" ]; then break; fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
+
+      - name: Start it without /data; it should serve the setup page (health 503)
+        run: |
+          docker run -d --name no-data -p 3001:3000 -e AUTH_MODE=cloudflare screen-clash:check
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/api/health || true)
+            if [ "$code" = "503" ]; then exit 0; fi
+            sleep 1
+          done
+          docker logs no-data
+          exit 1
