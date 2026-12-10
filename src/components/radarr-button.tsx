@@ -9,6 +9,7 @@ import { sendToRadarr, type RadarrActionState } from "@/app/movies/actions";
  * profiles. Picking one sends the request at that quality. With one profile or none there's
  * nothing to choose, so the button sends it straight away.
  * What Radarr already has (downloading, on the server…) is shown as a tag; see radarrTag.
+ * `onPoster` makes it a small pill for a poster's corner, with the menu opening upward.
  */
 export function RadarrButton({
   tmdbId,
@@ -16,6 +17,8 @@ export function RadarrButton({
   again,
   profiles,
   defaultProfileId,
+  title,
+  onPoster = false,
 }: {
   tmdbId: number;
   localId: number;
@@ -23,6 +26,9 @@ export function RadarrButton({
   again: boolean;
   profiles: QualityProfile[];
   defaultProfileId: number | null;
+  /** The movie's title, for screen readers when the button sits on a poster */
+  title?: string;
+  onPoster?: boolean;
 }) {
   const [result, action, pending] = useActionState<RadarrActionState, FormData>(
     sendToRadarr.bind(null, tmdbId, localId),
@@ -62,7 +68,7 @@ export function RadarrButton({
   const label = again ? "Search again" : "Download";
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className={onPoster ? "flex flex-col-reverse items-start gap-1" : "flex flex-col gap-1"}>
       <form ref={root} action={action} className="relative">
         <button
           type={menu ? "button" : "submit"}
@@ -72,9 +78,14 @@ export function RadarrButton({
           disabled={pending}
           aria-haspopup={menu ? "menu" : undefined}
           aria-expanded={menu ? open : undefined}
-          className="btn-secondary px-3 py-1.5 text-sm whitespace-nowrap"
+          className={
+            onPoster
+              ? "flex h-7 items-center gap-1 rounded-full bg-black/70 px-2.5 text-xs font-semibold whitespace-nowrap text-foreground shadow transition hover:bg-black disabled:opacity-60"
+              : "btn-secondary px-3 py-1.5 text-sm whitespace-nowrap"
+          }
         >
           <span aria-hidden>⬇</span> {pending ? "Sending…" : label}
+          {title && <span className="sr-only">{title}</span>}
           {menu && (
             <span aria-hidden className={`text-muted transition ${open ? "rotate-180" : ""}`}>
               ▾
@@ -86,7 +97,7 @@ export function RadarrButton({
           <div
             role="menu"
             aria-label={`${label} in which quality?`}
-            className="absolute left-0 top-full z-20 mt-1 min-w-48 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-2xl shadow-black/60"
+            className={`absolute left-0 z-20 ${onPoster ? "bottom-full mb-1" : "top-full mt-1"} min-w-48 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-2xl shadow-black/60`}
           >
             <p className="px-3 pb-1 pt-1.5 text-xs text-muted">{label} in</p>
             {ordered.map((p, i) => (
@@ -107,7 +118,13 @@ export function RadarrButton({
         )}
       </form>
       {result && (
-        <p className={`text-xs ${result.ok ? "text-muted" : "text-red-400"}`}>{result.message}</p>
+        <p
+          className={`text-xs ${result.ok ? "text-muted" : "text-red-400"} ${
+            onPoster ? "rounded bg-black/80 px-1.5 py-0.5" : ""
+          }`}
+        >
+          {result.message}
+        </p>
       )}
     </div>
   );

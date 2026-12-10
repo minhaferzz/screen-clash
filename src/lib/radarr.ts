@@ -51,25 +51,58 @@ async function findMovie(tmdbId: number) {
   return list.find((m) => m.tmdbId === tmdbId) ?? null;
 }
 
+type QueueItem = { movieId?: number; size: number; sizeleft: number };
+
+/** Where a movie Radarr knows about stands, given its download queue entry, if any. */
+function statusOf(movie: RadarrMovie | null, queued: QueueItem | undefined): RadarrStatus {
+  if (!movie) return { state: "missing" };
+  if (movie.hasFile) return { state: "downloaded", radarrId: movie.id };
+  if (queued) {
+    const { size, sizeleft } = queued;
+    const progress = size > 0 ? Math.round(((size - sizeleft) / size) * 100) : null;
+    return { state: "downloading", radarrId: movie.id, progress };
+  }
+  return movie.monitored
+    ? { state: "wanted", radarrId: movie.id, profileId: movie.qualityProfileId }
+    : { state: "unmonitored", radarrId: movie.id, profileId: movie.qualityProfileId };
+}
+
 export async function getRadarrStatus(tmdbId: number): Promise<RadarrStatus> {
   if (!radarrConfigured()) return { state: "off" };
   try {
     const movie = await findMovie(tmdbId);
-    if (!movie) return { state: "missing" };
-    if (movie.hasFile) return { state: "downloaded", radarrId: movie.id };
-    const queue = await radarr<{ size: number; sizeleft: number }[]>(
-      `/queue/details?movieId=${movie.id}`,
-    );
-    if (queue.length > 0) {
-      const { size, sizeleft } = queue[0];
-      const progress = size > 0 ? Math.round(((size - sizeleft) / size) * 100) : null;
-      return { state: "downloading", radarrId: movie.id, progress };
-    }
-    return movie.monitored
-      ? { state: "wanted", radarrId: movie.id, profileId: movie.qualityProfileId }
-      : { state: "unmonitored", radarrId: movie.id, profileId: movie.qualityProfileId };
+    const queue =
+      movie && !movie.hasFile
+        ? await radarr<QueueItem[]>(`/queue/details?movieId=${movie.id}`)
+        : [];
+    return statusOf(movie, queue[0]);
   } catch (e) {
     return { state: "error", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Radarr's status for several movies at once (tmdbId → status), e.g. a round's nominees.
+ * One lookup per movie, and at most one look at the download queue for all of them.
+ * When Radarr is off or can't be reached, every movie gets that same status.
+ */
+export async function getRadarrStatuses(tmdbIds: number[]): Promise<Map<number, RadarrStatus>> {
+  const ids = [...new Set(tmdbIds)];
+  const every = (status: RadarrStatus) => new Map(ids.map((id) => [id, status]));
+  if (!radarrConfigured()) return every({ state: "off" });
+  try {
+    const movies = await Promise.all(ids.map(findMovie));
+    const queue = movies.some((m) => m && !m.hasFile)
+      ? await radarr<QueueItem[]>("/queue/details")
+      : [];
+    return new Map(
+      ids.map((id, i) => {
+        const m = movies[i];
+        return [id, statusOf(m, m ? queue.find((q) => q.movieId === m.id) : undefined)];
+      }),
+    );
+  } catch (e) {
+    return every({ state: "error", message: e instanceof Error ? e.message : String(e) });
   }
 }
 

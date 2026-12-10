@@ -75,6 +75,7 @@ export async function sendToRadarr(
   try {
     const result = await requestMovie(tmdbId, profileId);
     revalidatePath(`/movies/${localId}`);
+    revalidatePath("/night");
     return {
       ok: true,
       message:
