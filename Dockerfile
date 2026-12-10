@@ -15,6 +15,9 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# The commit being built, shown in Settings and /api/health. CI passes it: .git isn't copied in.
+ARG GIT_SHA=""
+ENV GIT_SHA=$GIT_SHA
 # Builds the Next.js app and bundles the custom server (server.ts) to dist/server.mjs
 RUN npm run build
 

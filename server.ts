@@ -4,14 +4,21 @@
  *   prod: npm run build && npm start  (bundled to dist/server.mjs)
  */
 import { createServer } from "node:http";
-// @next/env is CommonJS and stays outside the bundle, so Node only gives it a default export:
-// a named import works under tsx (dev) but crashes dist/server.mjs on start.
-import nextEnv from "@next/env";
+import * as nextEnvModule from "@next/env";
 import next from "next";
 import { prepareDatabase } from "./src/db/prepare";
 import { startBackups } from "./src/server/backups";
 import { attachSocketServer } from "./src/server/socket";
 import { serveSetupNeeded } from "./src/server/setup-needed";
+
+// @next/env is CommonJS, and the two ways this file runs see it differently:
+// - dist/server.mjs (production) leaves it outside the bundle, and Node gives a CommonJS
+//   package only a default export, so a named import crashes on start;
+// - tsx (npm run dev) loads it as CommonJS, where it has no default export.
+// Take whichever is there.
+type NextEnv = typeof nextEnvModule;
+const { loadEnvConfig } =
+  (nextEnvModule as NextEnv & { default?: NextEnv }).default ?? nextEnvModule;
 
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOSTNAME || "0.0.0.0";
@@ -20,7 +27,7 @@ const dev = process.env.NODE_ENV !== "production";
 // Load .env files now, the way Next would, so the database setup below sees them: Next only
 // loads them later, in app.prepare(). (DATABASE_PATH, and DATABASE_URL for moving a 1.x
 // Postgres database over.)
-nextEnv.loadEnvConfig(process.cwd(), dev);
+loadEnvConfig(process.cwd(), dev);
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
