@@ -72,8 +72,7 @@ async function lockCycle(
   const [cycle] = await tx
     .select()
     .from(cycles)
-    .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, groupId)))
-    .for("update");
+    .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, groupId)));
   return cycle;
 }
 

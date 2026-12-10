@@ -23,13 +23,7 @@ export async function loadPeriodData(groupId: number, range?: { start: string; e
   const inRange = range
     ? sql`and c.watch_date between ${range.start} and ${range.end}`
     : sql``;
-  const nights = (await db.execute(sql`
-    select c.id as cycle_id, to_char(c.watch_date, 'YYYY-MM-DD') as date, m.id as movie_id, m.title, m.year,
-      m.poster_path,
-      (select n.user_id from nominations n where n.cycle_id = c.id and n.movie_id = c.winner_movie_id) as picker_id
-    from cycles c join movies m on m.id = c.winner_movie_id
-    where c.group_id = ${groupId} and c.status = 'watched' and c.watch_date is not null ${inRange}
-    order by c.watch_date, c.id`)) as unknown as {
+  const nights = await db.all<{
     cycle_id: number;
     date: string;
     movie_id: number;
@@ -37,7 +31,13 @@ export async function loadPeriodData(groupId: number, range?: { start: string; e
     year: number | null;
     poster_path: string | null;
     picker_id: number | null;
-  }[];
+  }>(sql`
+    select c.id as cycle_id, c.watch_date as date, m.id as movie_id, m.title, m.year,
+      m.poster_path,
+      (select n.user_id from nominations n where n.cycle_id = c.id and n.movie_id = c.winner_movie_id) as picker_id
+    from cycles c join movies m on m.id = c.winner_movie_id
+    where c.group_id = ${groupId} and c.status = 'watched' and c.watch_date is not null ${inRange}
+    order by c.watch_date, c.id`);
 
   const movieIds = [...new Set(nights.map((n) => n.movie_id))];
   const credits = movieIds.length
@@ -122,29 +122,17 @@ export type NomineeView = {
 
 export async function getNominees(categoryIds: number[], onlyBallot = false): Promise<NomineeView[]> {
   if (!categoryIds.length) return [];
-  const rows = (await db.execute(sql`
-    select n.id, n.category_id, n.key, n.write_in, n.on_ballot, n.user_id,
-      m.title as movie_title, m.year as movie_year, m.poster_path,
-      p.name as person_name, p.profile_path, mc.character, mc.role,
-      u.name as user_name, u.avatar_url,
-      (select count(*)::int from award_nominations an where an.nominee_id = n.id) as count
-    from award_nominees n
-    left join movies m on m.id = n.movie_id
-    left join people p on p.id = n.person_id
-    left join lateral (
-      select character, role from movie_credits
-      where movie_id = n.movie_id and person_id = n.person_id
-      order by (role = 'cast') desc limit 1
-    ) mc on n.person_id is not null
-    left join users u on u.id = n.user_id
-    where n.category_id in ${sql.raw(`(${categoryIds.map(Number).join(",")})`)}
-      ${onlyBallot ? sql`and n.on_ballot` : sql``}
-    order by n.id`)) as unknown as {
+  // A performance's character and role come from its credit, preferring the cast one.
+  const credit = (column: "character" | "role") => sql.raw(`(
+        select mc.${column} from movie_credits mc
+        where mc.movie_id = n.movie_id and mc.person_id = n.person_id
+        order by (mc.role = 'cast') desc limit 1)`);
+  const rows = await db.all<{
     id: number;
     category_id: number;
     key: string;
     write_in: string | null;
-    on_ballot: boolean;
+    on_ballot: number;
     user_id: number | null;
     movie_title: string | null;
     movie_year: number | null;
@@ -156,10 +144,24 @@ export async function getNominees(categoryIds: number[], onlyBallot = false): Pr
     user_name: string | null;
     avatar_url: string | null;
     count: number;
-  }[];
+  }>(sql`
+    select n.id, n.category_id, n.key, n.write_in, n.on_ballot, n.user_id,
+      m.title as movie_title, m.year as movie_year, m.poster_path,
+      p.name as person_name, p.profile_path,
+      case when n.person_id is not null then ${credit("character")} end as character,
+      case when n.person_id is not null then ${credit("role")} end as role,
+      u.name as user_name, u.avatar_url,
+      (select count(*) from award_nominations an where an.nominee_id = n.id) as count
+    from award_nominees n
+    left join movies m on m.id = n.movie_id
+    left join people p on p.id = n.person_id
+    left join users u on u.id = n.user_id
+    where n.category_id in ${sql.raw(`(${categoryIds.map(Number).join(",")})`)}
+      ${onlyBallot ? sql`and n.on_ballot` : sql``}
+    order by n.id`);
 
   return rows.map((r) => {
-    const base = { id: r.id, categoryId: r.category_id, key: r.key, onBallot: r.on_ballot, count: r.count };
+    const base = { id: r.id, categoryId: r.category_id, key: r.key, onBallot: Boolean(r.on_ballot), count: r.count };
     if (r.write_in) {
       return { ...base, label: r.write_in, sub: "Write-in", img: null, kind: "writein", userId: null };
     }
@@ -220,7 +222,7 @@ export async function turnout(eventId: number, groupId: number) {
       .innerJoin(awardCategories, eq(awardCategories.id, awardNominees.categoryId))
       .where(eq(awardCategories.eventId, eventId)),
     db
-      .select({ userId: ballots.userId, n: sql<number>`count(*)::int` })
+      .select({ userId: ballots.userId, n: sql<number>`count(*)` })
       .from(ballots)
       .innerJoin(awardCategories, eq(awardCategories.id, ballots.categoryId))
       .where(eq(awardCategories.eventId, eventId))
@@ -288,7 +290,7 @@ export async function fillBallots(tx: Parameters<Parameters<typeof db.transactio
   const ids = cats.map((c) => c.id);
   if (!ids.length) return;
   await tx.update(awardNominees).set({ onBallot: false }).where(inArray(awardNominees.categoryId, ids));
-  await tx.execute(sql`
+  await tx.run(sql`
     update award_nominees set on_ballot = true where id in (
       select id from (
         select n.id, row_number() over (
@@ -322,7 +324,7 @@ export async function getAwardsBanner({ user, group }: Membership): Promise<Awar
 
   if (event.status === "revealed") {
     const [{ n }] = await db
-      .select({ n: sql<number>`count(distinct ${awardNominees.categoryId})::int` })
+      .select({ n: sql<number>`count(distinct ${awardNominees.categoryId})` })
       .from(awardNominees)
       .innerJoin(awardCategories, eq(awardCategories.id, awardNominees.categoryId))
       .where(and(eq(awardCategories.eventId, event.id), eq(awardNominees.onBallot, true)));

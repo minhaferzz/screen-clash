@@ -29,7 +29,6 @@ export function Wheel({
   movies,
   weights,
   rotation,
-  labelRotation,
   transitionMs = 0,
   ejecting,
   hiddenId,
@@ -38,12 +37,6 @@ export function Wheel({
   movies: WheelSlice[];
   weights?: number[];
   rotation: number;
-  /**
-   * The rotation the labels orient for (which half of the screen they read on). Pin it to
-   * where a spin will land so titles don't flip back and forth as slices pass top and bottom.
-   * Defaults to `rotation`.
-   */
-  labelRotation?: number;
   /** CSS transition for rotation changes (the spin); 0 for frame-by-frame updates */
   transitionMs?: number;
   ejecting?: Ejecting | null;
@@ -89,7 +82,7 @@ export function Wheel({
 
       {resting.map((s) => (
         <g key={s.m.movieId} transform={`rotate(${s.mid})`}>
-          <SliceBody movie={s.m} sweep={s.sweep} flip={onLeft(s.mid + (labelRotation ?? rotation))} />
+          <SliceBody movie={s.m} sweep={s.sweep} />
         </g>
       ))}
 
@@ -134,7 +127,7 @@ export function Wheel({
             p={ejecting.progress}
             movie={thrown.m}
             sweep={thrown.sweep}
-            screenAngle={thrown.mid + (labelRotation ?? rotation)}
+            screenAngle={thrown.mid + rotation}
           />
         </g>
       )}
@@ -155,11 +148,6 @@ function sliceLayout(movies: WheelSlice[], weights: number[]) {
   return out;
 }
 
-/** Is this angle (degrees clockwise from top, on screen) on the wheel's left half? */
-function onLeft(deg: number) {
-  return ((deg % 360) + 360) % 360 > 180;
-}
-
 /** How each knocked-out movie leaves the wheel, picked by the server per spin (see exits/). */
 function Exit({
   variant,
@@ -174,20 +162,18 @@ function Exit({
   sweep: number;
   screenAngle: number;
 }) {
-  const flip = onLeft(screenAngle);
   return drawExit(variant, {
     p,
     movie,
     sweep,
     screenAngle,
-    flip,
-    body: <SliceBody movie={movie} sweep={sweep} flip={flip} />,
+    body: <SliceBody movie={movie} sweep={sweep} />,
     wedge: wedgePath(sweep),
     clip: `url(#wedge-${movie.movieId})`,
   });
 }
 
-function SliceBody({ movie, sweep, flip }: { movie: WheelSlice; sweep: number; flip: boolean }) {
+function SliceBody({ movie, sweep }: { movie: WheelSlice; sweep: number }) {
   const box = imageBox(sweep);
   const img = backdropUrl(movie.backdropPath, "w780") ?? posterUrl(movie.posterPath, "w500");
   const label = fitTitle(movie.title, sweep);
@@ -215,18 +201,19 @@ function SliceBody({ movie, sweep, flip }: { movie: WheelSlice; sweep: number; f
         />
         <rect x={-RIM} y={-RIM} width={RIM * 2} height={RIM * 2} fill="url(#wheel-shade)" />
       </g>
-      {sweep >= 8 && <SliceLabel label={label} flip={flip} />}
+      {sweep >= 8 && <SliceLabel label={label} />}
     </>
   );
 }
 
 /**
- * Labels run outward along the slice (straight up in the slice's own coordinates),
- * flipped on the left half of the screen so they never read upside down.
+ * Labels run outward along the slice, from the hub to the rim, and turn with the wheel.
+ * They never flip to stay upright: which titles flipped would show where a spin will stop
+ * before it gets there (#2), and flipping as slices pass top and bottom was jarring (#1).
  */
-function SliceLabel({ label, flip }: { label: ReturnType<typeof fitTitle>; flip: boolean }) {
+function SliceLabel({ label }: { label: ReturnType<typeof fitTitle> }) {
   return (
-    <g transform={`translate(0 ${-label.center}) rotate(${flip ? 90 : -90})`}>
+    <g transform={`translate(0 ${-label.center}) rotate(-90)`}>
       <text
         textAnchor="middle"
         fill="#fff"

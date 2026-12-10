@@ -11,8 +11,6 @@ import { NextNightCard } from "./next-night-card";
 import { getMemberStatus } from "@/lib/member-status";
 import { MembersCard } from "./members-card";
 import { HomeSearch } from "./home-search";
-import { needsDataVolume } from "@/lib/upgrade-notice";
-import { UpgradeNoticeLine } from "@/components/upgrade-notice";
 
 export default async function Home() {
   const user = await requireUser();
@@ -80,7 +78,6 @@ export default async function Home() {
   return (
     <>
       <Nav membership={membership} />
-      {role === "admin" && needsDataVolume() && <UpgradeNoticeLine />}
       <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
         <section className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">

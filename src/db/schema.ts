@@ -1,26 +1,30 @@
 import {
-  boolean,
-  customType,
-  date,
+  blob,
   integer,
-  jsonb,
-  pgEnum,
-  pgTable,
   primaryKey,
   real,
+  sqliteTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
-const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
-const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+// AUTOINCREMENT so ids are never reused, as with the Postgres identity columns before.
+const id = () => integer().primaryKey({ autoIncrement: true });
+/** A moment in time: milliseconds since 1970 in the file, a Date in code. */
+const timestamp = () => integer({ mode: "timestamp_ms" });
+const now = sql`(cast(unixepoch('subsec') * 1000 as integer))`;
+const createdAt = () => timestamp().notNull().default(now);
+/** A calendar day, "YYYY-MM-DD" */
+const date = () => text();
+const boolean = () => integer({ mode: "boolean" });
+/** JSON in a text column: arrays and objects read and written whole */
+const json = <T>() => text({ mode: "json" }).$type<T>();
 
 // ── People & groups ────────────────────────────────────────────────────────
 
-export const users = pgTable("users", {
+export const users = sqliteTable("users", {
   id: id(),
   email: text().notNull().unique(),
   name: text().notNull(),
@@ -29,19 +33,17 @@ export const users = pgTable("users", {
   createdAt: createdAt(),
 });
 
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
-
-/** Profile photos, kept in Postgres so the normal database backup includes them. */
-export const avatars = pgTable("avatars", {
+/** Profile photos, kept in the database so its backups include them. */
+export const avatars = sqliteTable("avatars", {
   userId: integer()
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   /** A square WebP, AVATAR_SIZE px */
-  image: bytea().notNull(),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  image: blob({ mode: "buffer" }).notNull(),
+  updatedAt: timestamp().notNull().default(now),
 });
 
-export const groups = pgTable("groups", {
+export const groups = sqliteTable("groups", {
   id: id(),
   name: text().notNull(),
   inviteCode: text().notNull().unique(),
@@ -50,13 +52,13 @@ export const groups = pgTable("groups", {
   /** Which kind of game the picker opens on ("chance" or "together"); null means chance */
   defaultFamily: text(),
   /** Games Surprise me won't draw. Stored as exclusions so new games are in by default. */
-  surpriseExcluded: text().array().notNull().default([]),
+  surpriseExcluded: json<string[]>().notNull().default([]),
   createdAt: createdAt(),
 });
 
-export const memberRole = pgEnum("member_role", ["admin", "member"]);
+export const memberRoleValues = ["admin", "member"] as const;
 
-export const groupMembers = pgTable(
+export const groupMembers = sqliteTable(
   "group_members",
   {
     groupId: integer()
@@ -65,7 +67,7 @@ export const groupMembers = pgTable(
     userId: integer()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    role: memberRole().notNull().default("member"),
+    role: text({ enum: memberRoleValues }).notNull().default("member"),
     joinedAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.groupId, t.userId] })],
@@ -73,7 +75,7 @@ export const groupMembers = pgTable(
 
 // ── TMDB cache ─────────────────────────────────────────────────────────────
 
-export const movies = pgTable("movies", {
+export const movies = sqliteTable("movies", {
   id: id(),
   tmdbId: integer().notNull().unique(),
   title: text().notNull(),
@@ -85,14 +87,14 @@ export const movies = pgTable("movies", {
   posterPath: text(),
   backdropPath: text(),
   runtime: integer(),
-  genres: jsonb().$type<string[]>().notNull().default([]),
+  genres: json<string[]>().notNull().default([]),
   tmdbRating: real(),
   trailerKey: text(),
-  raw: jsonb(),
-  cachedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  raw: json<unknown>(),
+  cachedAt: timestamp().notNull().default(now),
 });
 
-export const people = pgTable("people", {
+export const people = sqliteTable("people", {
   id: id(),
   tmdbId: integer().notNull().unique(),
   name: text().notNull(),
@@ -101,9 +103,9 @@ export const people = pgTable("people", {
   profilePath: text(),
 });
 
-export const creditRole = pgEnum("credit_role", ["cast", "director"]);
+export const creditRoleValues = ["cast", "director"] as const;
 
-export const movieCredits = pgTable(
+export const movieCredits = sqliteTable(
   "movie_credits",
   {
     id: id(),
@@ -113,7 +115,7 @@ export const movieCredits = pgTable(
     personId: integer()
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
-    role: creditRole().notNull(),
+    role: text({ enum: creditRoleValues }).notNull(),
     character: text(),
     order: integer().notNull().default(0),
   },
@@ -121,7 +123,7 @@ export const movieCredits = pgTable(
 );
 
 /** The group's library: movies saved for some future movie night. */
-export const libraryItems = pgTable(
+export const libraryItems = sqliteTable(
   "library_items",
   {
     groupId: integer()
@@ -142,21 +144,21 @@ export const libraryItems = pgTable(
  * nominating → choosing (nominations closed, a selector is narrowing the nominees) →
  * scheduled (a movie is locked in) → watched.
  */
-export const cycleStatus = pgEnum("cycle_status", [
+export const cycleStatusValues = [
   "nominating",
   "choosing",
   "scheduled",
   "watched",
-]);
+] as const;
 
-export const cycles = pgTable(
+export const cycles = sqliteTable(
   "cycles",
   {
     id: id(),
     groupId: integer()
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
-    status: cycleStatus().notNull().default("nominating"),
+    status: text({ enum: cycleStatusValues }).notNull().default("nominating"),
     /**
      * How this round picks its movie (see src/lib/selectors.ts). Set when nominations
      * close; null while they're open, or if the movie was picked without a selector.
@@ -183,7 +185,7 @@ export const cycles = pgTable(
   ],
 );
 
-export const nominations = pgTable(
+export const nominations = sqliteTable(
   "nominations",
   {
     id: id(),
@@ -202,7 +204,7 @@ export const nominations = pgTable(
   (t) => [unique().on(t.cycleId, t.movieId)],
 );
 
-export const spins = pgTable("spins", {
+export const spins = sqliteTable("spins", {
   id: id(),
   cycleId: integer()
     .notNull()
@@ -222,7 +224,7 @@ export const spins = pgTable("spins", {
  * matchup is created once both matchups feeding it are decided: slot k of round r + 1 is
  * the winners of slots 2k and 2k + 1 of round r.
  */
-export const matchups = pgTable(
+export const matchups = sqliteTable(
   "matchups",
   {
     id: id(),
@@ -238,7 +240,7 @@ export const matchups = pgTable(
     movieBId: integer().references(() => movies.id),
     winnerMovieId: integer().references(() => movies.id),
     decidedBy: integer().references(() => users.id, { onDelete: "set null" }),
-    decidedAt: timestamp({ withTimezone: true }),
+    decidedAt: timestamp(),
     /** The tally stays hidden until someone taps Show votes */
     votesShown: boolean().notNull().default(false),
     createdAt: createdAt(),
@@ -247,7 +249,7 @@ export const matchups = pgTable(
 );
 
 /** Live votes on a matchup: one per person, changing your mind replaces it. */
-export const matchupVotes = pgTable(
+export const matchupVotes = sqliteTable(
   "matchup_votes",
   {
     matchupId: integer()
@@ -259,7 +261,7 @@ export const matchupVotes = pgTable(
     movieId: integer()
       .notNull()
       .references(() => movies.id),
-    votedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    votedAt: timestamp().notNull().default(now),
   },
   (t) => [primaryKey({ columns: [t.matchupId, t.userId] })],
 );
@@ -268,7 +270,7 @@ export const matchupVotes = pgTable(
  * Mystery pick: each nominee hides behind a numbered door, shuffled when the selector
  * starts. A door is opened once; who opened it and when.
  */
-export const doors = pgTable(
+export const doors = sqliteTable(
   "doors",
   {
     cycleId: integer()
@@ -279,14 +281,14 @@ export const doors = pgTable(
       .notNull()
       .references(() => movies.id),
     openedBy: integer().references(() => users.id, { onDelete: "set null" }),
-    openedAt: timestamp({ withTimezone: true }),
+    openedAt: timestamp(),
   },
   (t) => [primaryKey({ columns: [t.cycleId, t.number] })],
 );
 
 // ── Watching ───────────────────────────────────────────────────────────────
 
-export const reviews = pgTable(
+export const reviews = sqliteTable(
   "reviews",
   {
     id: id(),
@@ -305,12 +307,12 @@ export const reviews = pgTable(
     favPersonId: integer().references(() => people.id),
     favQuote: text(),
     createdAt: createdAt(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp().notNull().default(now),
   },
   (t) => [unique().on(t.cycleId, t.userId)],
 );
 
-export const attendance = pgTable(
+export const attendance = sqliteTable(
   "attendance",
   {
     cycleId: integer()
@@ -330,9 +332,9 @@ export const attendance = pgTable(
  * An awards night, for any stretch of movie nights (a year, a quarter, custom dates).
  * Started by an admin; one at a time per group. Moves nominating → voting → revealed.
  */
-export const awardStatus = pgEnum("award_status", ["nominating", "voting", "revealed"]);
+export const awardStatusValues = ["nominating", "voting", "revealed"] as const;
 
-export const awardEvents = pgTable(
+export const awardEvents = sqliteTable(
   "award_events",
   {
     id: id(),
@@ -346,7 +348,7 @@ export const awardEvents = pgTable(
     /** The movie nights it honors, both ends included */
     periodStart: date().notNull(),
     periodEnd: date().notNull(),
-    status: awardStatus().notNull().default("nominating"),
+    status: text({ enum: awardStatusValues }).notNull().default("nominating"),
     /**
      * The live reveal, driven by an admin: 0 is the lobby, 2k + 1 shows award k sealed and
      * 2k + 2 opened, and past the last award the curtain call (see revealPosition).
@@ -362,15 +364,15 @@ export const awardEvents = pgTable(
   ],
 );
 
-export const awardCategoryType = pgEnum("award_category_type", ["movie", "person", "member"]);
+export const awardCategoryTypeValues = ["movie", "person", "member"] as const;
 
-export const awardCategories = pgTable("award_categories", {
+export const awardCategories = sqliteTable("award_categories", {
   id: id(),
   eventId: integer()
     .notNull()
     .references(() => awardEvents.id, { onDelete: "cascade" }),
   name: text().notNull(),
-  type: awardCategoryType().notNull(),
+  type: text({ enum: awardCategoryTypeValues }).notNull(),
   /** Where its nominee pool comes from (see POOLS in src/lib/awards-shared.ts); "writein" has none */
   pool: text().notNull().default("writein"),
   sortOrder: integer().notNull().default(0),
@@ -381,7 +383,7 @@ export const awardCategories = pgTable("award_categories", {
  * "p5-m12" a performance, "u3" a member, "w:…" a write-in). The most-nominated make the
  * ballot when nominations close.
  */
-export const awardNominees = pgTable(
+export const awardNominees = sqliteTable(
   "award_nominees",
   {
     id: id(),
@@ -400,7 +402,7 @@ export const awardNominees = pgTable(
 );
 
 /** Who nominated what: up to three per member per category. */
-export const awardNominations = pgTable(
+export const awardNominations = sqliteTable(
   "award_nominations",
   {
     nomineeId: integer()
@@ -415,7 +417,7 @@ export const awardNominations = pgTable(
 );
 
 /** A secret ranked ballot: one per member per category, favorite first. */
-export const ballots = pgTable(
+export const ballots = sqliteTable(
   "ballots",
   {
     id: id(),
@@ -425,7 +427,7 @@ export const ballots = pgTable(
     userId: integer()
       .notNull()
       .references(() => users.id),
-    rankedNomineeIds: integer().array().notNull(),
+    rankedNomineeIds: json<number[]>().notNull(),
     createdAt: createdAt(),
   },
   (t) => [unique().on(t.categoryId, t.userId)],

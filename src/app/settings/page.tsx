@@ -11,8 +11,6 @@ import { AvatarPicker } from "./avatar-picker";
 import { MemberRoles } from "./member-roles";
 import { asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { needsDataVolume } from "@/lib/upgrade-notice";
-import { UpgradeNotice } from "@/components/upgrade-notice";
 
 /**
  * Settings, in sections: you, the group, and how the movie gets picked. Members see their
@@ -44,7 +42,6 @@ export default async function SettingsPage() {
       <Nav membership={membership} />
       <main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-10 md:max-w-4xl">
         <h1 className="font-display text-4xl leading-none tracking-wide sm:text-5xl">Settings</h1>
-        {admin && needsDataVolume() && <UpgradeNotice />}
 
         <SettingsSection title="You" about="How the group sees you.">
           <AvatarPicker userId={user.id} name={user.name} url={user.avatarUrl} />
@@ -65,6 +62,15 @@ export default async function SettingsPage() {
             </div>
           </DirtyForm>
         </SettingsSection>
+
+        {admin && process.env.DATABASE_URL ? (
+          // Set only on installs that came over from 1.x (see src/db/postgres-import.ts).
+          <p className="rounded-lg border border-border p-4 text-sm text-muted">
+            Your data now lives in Screen Clash&apos;s own data folder, and backups are made
+            automatically. The old Postgres database is no longer used: you can remove the
+            screen-clash-db container and the Database URL setting.
+          </p>
+        ) : null}
 
         {admin ? (
           <>

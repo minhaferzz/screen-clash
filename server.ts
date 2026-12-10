@@ -4,17 +4,31 @@
  *   prod: npm run build && npm start  (bundled to dist/server.mjs)
  */
 import { createServer } from "node:http";
+import { loadEnvConfig } from "@next/env";
 import next from "next";
+import { prepareDatabase } from "./src/db/prepare";
+import { startBackups } from "./src/server/backups";
 import { attachSocketServer } from "./src/server/socket";
+import { serveSetupNeeded } from "./src/server/setup-needed";
 
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.HOSTNAME || "0.0.0.0";
 const dev = process.env.NODE_ENV !== "production";
 
+// Load .env files now, the way Next would, so the database setup below sees them: Next only
+// loads them later, in app.prepare(). (DATABASE_PATH, and DATABASE_URL for moving a 1.x
+// Postgres database over.)
+loadEnvConfig(process.cwd(), dev);
+
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 async function main() {
+  if ((await prepareDatabase()) === "needs-data-volume") {
+    serveSetupNeeded(port, hostname);
+    return;
+  }
+  startBackups();
   await app.prepare();
 
   const server = createServer((req, res) => handle(req, res));

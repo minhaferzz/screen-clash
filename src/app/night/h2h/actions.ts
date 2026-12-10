@@ -27,8 +27,7 @@ async function lockHeadToHead(
   const [cycle] = await tx
     .select()
     .from(cycles)
-    .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, groupId)))
-    .for("update");
+    .where(and(eq(cycles.id, cycleId), eq(cycles.groupId, groupId)));
   if (!cycle) return { error: "Round not found" };
   if (cycle.status !== "choosing" || cycle.selector !== "headToHead") {
     return { error: "This round isn't a head-to-head bracket" };

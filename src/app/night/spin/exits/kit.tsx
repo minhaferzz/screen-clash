@@ -23,8 +23,6 @@ export type ExitProps = {
   sweep: number;
   /** Where the slice's middle sits on screen, degrees clockwise from the top */
   screenAngle: number;
-  /** Whether the slice is on the left half (its label reads the other way) */
-  flip: boolean;
   /** The slice itself: image, tint and title, ready to transform or clip */
   body: React.ReactNode;
   /** SVG path of the slice's wedge */

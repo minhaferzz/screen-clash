@@ -72,9 +72,9 @@ Once nominations close, choose how tonight's movie gets picked. Every game runs 
 | --- | --- |
 | Framework | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Realtime | Custom Node server (`server.ts`) + Socket.IO |
-| Database | PostgreSQL 16 + Drizzle ORM (auto-migrated on startup) |
+| Database | SQLite (libSQL) + Drizzle ORM, one file, auto-migrated on startup, backed up daily |
 | Auth | Cloudflare Access JWT verification (`jose`) in prod; `/dev-login` locally |
-| Movie Data | TMDB API (cached locally in Postgres) |
+| Movie Data | TMDB API (cached locally in the database) |
 | Packaging | Multi-stage Docker image (Node 24 Alpine) + Docker Compose |
 
 ## Local Development
@@ -82,7 +82,6 @@ Once nominations close, choose how tonight's movie gets picked. Every game runs 
 ### Prerequisites
 
 - **Node.js 24+** (matches the `node:24-alpine` container)
-- **Docker** and **Docker Compose** (for PostgreSQL)
 - A free **[TMDB API key](https://www.themoviedb.org/settings/api)** (either the v3 API Key or v4 Read Access Token works)
 
 ### Quick Start
@@ -90,17 +89,16 @@ Once nominations close, choose how tonight's movie gets picked. Every game runs 
 ```bash
 # 1. Configure environment variables
 cp .env.example .env
-# Edit .env and set TMDB_API_KEY (and POSTGRES_PASSWORD / DATABASE_URL if desired)
+# Edit .env and set TMDB_API_KEY
 
-# 2. Start PostgreSQL on localhost:5432
-docker compose up -d db
-
-# 3. Install dependencies and start the dev server
+# 2. Install dependencies and start the dev server
 npm install
 npm run dev
 ```
 
-Open **http://localhost:3000**. Database migrations apply automatically on startup.
+Open **http://localhost:3000**. The database is created in `data/screen-clash.db` and migrations apply automatically on startup.
+
+Coming from a 1.x dev setup on Postgres? Put your old `DATABASE_URL` in `.env` for one start (with Postgres running) and your data is copied into SQLite; then remove it.
 
 ### Signing In Locally
 
@@ -136,13 +134,13 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 │   ├── app/                # Next.js App Router pages & server actions
 │   │   └── night/          # Picker games (spin, race, drop, potato, h2h, mystery) + shared/
 │   ├── components/         # Shared UI components
-│   ├── db/                 # Drizzle schema (schema.ts), client, and migration runner
+│   ├── db/                 # Schema, client, startup (migrations, 1.x Postgres import)
 │   ├── lib/                # Auth, TMDB client, Radarr integration, domain helpers
-│   ├── server/             # Socket.IO room & event handlers
-│   └── instrumentation.ts  # Runs Drizzle migrations automatically on startup
+│   └── server/             # Socket.IO, daily backups
 ├── drizzle/                # Generated SQL migrations
+├── drizzle-pg/             # 1.x Postgres migrations (used only to import old installs)
 ├── scripts/                # Demo & history seed scripts
-├── deploy/                 # Production Compose file, Unraid templates, .env.example, backup & restore scripts
+├── deploy/                 # Production Compose file, Unraid template, .env.example, restore script
 └── docs/                   # Deployment guide, brand assets, and screenshots
 ```
 
@@ -151,8 +149,8 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start Next.js + Socket.IO dev server on `:3000` |
-| `npm run dev:demo` | Start dev server against `movienight_demo` on `:3010` |
-| `npm run seed:demo` | Create and populate the `movienight_demo` database |
+| `npm run dev:demo` | Start dev server against `data/demo.db` on `:3010` |
+| `npm run seed:demo` | Create and populate `data/demo.db` |
 | `npm run db:generate` | Generate a new Drizzle SQL migration after editing `src/db/schema.ts` |
 | `npm run db:studio` | Open Drizzle Studio to browse the database |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
@@ -169,14 +167,14 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 
 Screen Clash is designed to run on Unraid (Docker templates) or any Docker host (Docker Compose) behind a **Cloudflare Tunnel** and **Cloudflare Access** email allow-list.
 
-- **Recommended (prebuilt GHCR image + backup/restore scripts):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, the Unraid templates in `deploy/unraid/` or `deploy/docker-compose.yml`, and automated nightly backups (`deploy/backup.sh` / `deploy/restore.sh`).
+- **Recommended (prebuilt GHCR image):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, the Unraid template in `deploy/unraid/` or `deploy/docker-compose.yml`, backups and upgrading from 1.x.
 - **Build from source:** You can also deploy directly from a cloned repo using the root `docker-compose.yml`:
   ```bash
-  cp .env.example .env   # set AUTH_MODE=cloudflare, CF_ACCESS_*, TMDB_API_KEY, POSTGRES_PASSWORD, APP_URL
+  cp .env.example .env   # set AUTH_MODE=cloudflare, CF_ACCESS_*, TMDB_API_KEY, APP_URL
   docker compose up -d --build
   ```
 
-Everything — including user avatars (stored as WebP in Postgres) — lives in the database, so a single `pg_dump` is a complete backup.
+Everything — including user avatars (stored as WebP) — lives in one SQLite file in the data folder. The app copies it to `data/backups/` every day (kept 14 days, `BACKUP_KEEP_DAYS`), so the data folder is all there is to back up.
 
 ## Credits
 
