@@ -58,6 +58,8 @@ jobs:
           # Unraid runs on x86_64. Add linux/arm64 here if you ever host on ARM.
           platforms: linux/amd64
           push: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

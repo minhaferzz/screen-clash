@@ -11,6 +11,7 @@ import { AvatarPicker } from "./avatar-picker";
 import { MemberRoles } from "./member-roles";
 import { asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { APP_COMMIT, APP_VERSION, commitUrl } from "@/lib/version";
 
 /**
  * Settings, in sections: you, the group, and how the movie gets picked. Members see their
@@ -106,6 +107,23 @@ export default async function SettingsPage() {
             </p>
           </SettingsSection>
         )}
+
+        <p className="text-xs text-muted">
+          Screen Clash {APP_VERSION}
+          {APP_COMMIT ? (
+            <>
+              {" · "}
+              <a
+                href={commitUrl(APP_COMMIT)}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono underline-offset-2 hover:underline"
+              >
+                {APP_COMMIT}
+              </a>
+            </>
+          ) : null}
+        </p>
       </main>
     </>
   );
