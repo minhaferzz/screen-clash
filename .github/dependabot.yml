@@ -16,7 +16,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # Bump its major by hand, to match the Node version in the Dockerfile.
+      # Bump its major by hand, together with the Node image in the Dockerfile.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
@@ -24,6 +24,12 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Stay on Node LTS: odd majors (25, 27…) never become LTS. Move to the next even major
+      # by hand, together with @types/node and the node-version in check.yml.
+      # node:24-alpine already picks up every 24.x release on each build.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
