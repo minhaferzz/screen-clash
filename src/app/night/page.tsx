@@ -16,6 +16,13 @@ import { MyNominations } from "./my-nominations";
 import { SelectorIcon } from "@/components/selector-icon";
 import { selectorOf } from "@/lib/selectors";
 import { nightHasCome } from "@/lib/night-dates";
+import {
+  getQualityProfiles,
+  getRadarrStatuses,
+  type QualityProfile,
+  type RadarrStatus,
+} from "@/lib/radarr";
+import { RadarrButton } from "@/components/radarr-button";
 
 type Nominee = Awaited<ReturnType<typeof getNominees>>[number];
 
@@ -42,6 +49,13 @@ export default async function NightPage() {
   const choosing = cycle.status === "choosing";
   /** The selector has narrowed it to one, but nobody has locked it in yet. */
   const wheelPick = choosing && remaining.length === 1 ? remaining[0] : null;
+  // What Radarr has of each nominee: marked on the posters, counted in the heading.
+  const radarr = await getRadarrStatuses(nominees.map((n) => n.tmdbId));
+  const onServer = remaining.filter((n) => radarr.get(n.tmdbId)?.state === "downloaded").length;
+  const radarrOn = !["off", "error"].includes(radarr.get(nominees[0]?.tmdbId)?.state ?? "off");
+  // Admins can send what Radarr doesn't have yet from the poster, picking a quality.
+  const canDownload = role === "admin" && radarrOn;
+  const qualities = canDownload ? await getQualityProfiles().catch(() => null) : null;
 
   const status =
     cycle.status === "nominating"
@@ -187,6 +201,7 @@ export default async function NightPage() {
                   {choosing
                     ? `${remaining.length} of ${nominees.length} left`
                     : `${nominees.length} nominated`}
+                  {radarrOn && ` · ${onServer} on the server`}
                 </span>
               )
             }
@@ -221,6 +236,8 @@ export default async function NightPage() {
                   fresh={n.nominatedById === user.id && n.justAdded}
                   // Your own are withdrawn from your list above; admins can pull anyone else's here.
                   adminWithdraw={open && role === "admin" && n.nominatedById !== user.id}
+                  radarr={radarr.get(n.tmdbId)}
+                  qualities={qualities}
                 />
               ))}
             </ul>
@@ -245,55 +262,83 @@ function NomineeCard({
   pickBadge,
   fresh,
   adminWithdraw,
+  radarr,
+  qualities,
 }: {
   n: Nominee;
   /** Set on the one movie the selector has left */
   pickBadge: string | null;
   fresh: boolean;
   adminWithdraw: boolean;
+  /** What Radarr has of it, shown in the poster's bottom-left corner */
+  radarr: RadarrStatus | undefined;
+  /** Radarr's quality profiles, for admins: a download button on movies it doesn't have yet */
+  qualities: { profiles: QualityProfile[]; defaultId: number | null } | null;
 }) {
   const out = n.eliminatedRound !== null;
+  const again = radarr?.state === "wanted" || radarr?.state === "unmonitored";
+  const download = qualities && !out && (radarr?.state === "missing" || again);
   return (
-    <li className={`relative min-w-0 ${fresh ? "nominee-pop" : ""}`}>
-      <Link href={`/movies/${n.movieId}`} className="group relative block">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={posterUrl(n.posterPath, "w342") ?? "/poster-missing.svg"}
-          alt=""
-          className={`aspect-[2/3] w-full rounded-lg object-cover transition group-hover:brightness-110 ${
-            out ? "opacity-40 grayscale" : ""
-          } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
-        />
-        <div
-          className={`absolute left-2 top-2 flex flex-wrap gap-1 ${adminWithdraw ? "right-10" : "right-2"}`}
-        >
-          {out && <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>}
-          {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
-          {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
-        </div>
-        {/* Who nominated it, signed in the poster's corner */}
-        <span className="absolute bottom-2 right-2" title={`Nominated by ${n.nominatedBy}`}>
-          <Avatar
-            userId={n.nominatedById}
-            name={n.nominatedBy}
-            url={n.nominatedByAvatar}
-            size="sm"
-            className="shadow-md shadow-black/60 ring-2 ring-black/50"
+    <li className={`min-w-0 ${fresh ? "nominee-pop" : ""}`}>
+      <div className="relative">
+        <Link href={`/movies/${n.movieId}`} className="group relative block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={posterUrl(n.posterPath, "w342") ?? "/poster-missing.svg"}
+            alt=""
+            className={`aspect-[2/3] w-full rounded-lg object-cover transition group-hover:brightness-110 ${
+              out ? "opacity-40 grayscale" : ""
+            } ${pickBadge ? "ring-2 ring-gold ring-offset-2 ring-offset-background" : ""}`}
           />
-          <span className="sr-only">Nominated by {n.nominatedBy}</span>
-        </span>
-      </Link>
-      {adminWithdraw && (
-        <ActionButton
-          action={withdrawNomination.bind(null, n.nominationId)}
-          confirm={`Withdraw ${n.nominatedBy}'s nomination, ${n.title}?`}
-          wrapperClassName="absolute right-2 top-2"
-          className="flex size-7 items-center justify-center rounded-full bg-black/70 text-sm text-muted shadow transition hover:bg-black hover:text-foreground"
-        >
-          <span aria-hidden>✕</span>
-          <span className="sr-only">Withdraw {n.title}</span>
-        </ActionButton>
-      )}
+          <div
+            className={`absolute left-2 top-2 flex flex-wrap gap-1 ${adminWithdraw ? "right-10" : "right-2"}`}
+          >
+            {out && (
+              <Badge className="bg-black/80 text-muted">Out · round {n.eliminatedRound}</Badge>
+            )}
+            {pickBadge && <Badge className="bg-gold text-black">{pickBadge}</Badge>}
+            {n.watchedIn && <Badge className="bg-marquee/90 text-white">Seen {n.watchedIn}</Badge>}
+          </div>
+          <ServerMark status={radarr} />
+          {/* Who nominated it, signed in the poster's corner */}
+          <span className="absolute bottom-2 right-2" title={`Nominated by ${n.nominatedBy}`}>
+            <Avatar
+              userId={n.nominatedById}
+              name={n.nominatedBy}
+              url={n.nominatedByAvatar}
+              size="sm"
+              className="shadow-md shadow-black/60 ring-2 ring-black/50"
+            />
+            <span className="sr-only">Nominated by {n.nominatedBy}</span>
+          </span>
+        </Link>
+        {adminWithdraw && (
+          <ActionButton
+            action={withdrawNomination.bind(null, n.nominationId)}
+            confirm={`Withdraw ${n.nominatedBy}'s nomination, ${n.title}?`}
+            wrapperClassName="absolute right-2 top-2"
+            className="flex size-7 items-center justify-center rounded-full bg-black/70 text-sm text-muted shadow transition hover:bg-black hover:text-foreground"
+          >
+            <span aria-hidden>✕</span>
+            <span className="sr-only">Withdraw {n.title}</span>
+          </ActionButton>
+        )}
+        {download && (
+          <div className="absolute bottom-2 left-2">
+            <RadarrButton
+              onPoster
+              tmdbId={n.tmdbId}
+              localId={n.movieId}
+              again={again}
+              title={n.title}
+              profiles={qualities.profiles}
+              defaultProfileId={
+                radarr && "profileId" in radarr ? radarr.profileId : qualities.defaultId
+              }
+            />
+          </div>
+        )}
+      </div>
       <p
         className={`mt-2 truncate text-sm font-semibold ${out ? "text-muted" : ""}`}
         title={n.title}
@@ -313,4 +358,25 @@ function Badge({ children, className }: { children: React.ReactNode; className: 
       {children}
     </span>
   );
+}
+
+/** On the server or on its way, marked on the poster. Nothing when Radarr doesn't have it. */
+function ServerMark({ status }: { status: RadarrStatus | undefined }) {
+  if (status?.state === "downloaded") {
+    return (
+      <span className="absolute bottom-2 left-2" title="On the server">
+        <Badge className="bg-gold text-black">✓ On server</Badge>
+      </span>
+    );
+  }
+  if (status?.state === "downloading") {
+    return (
+      <span className="absolute bottom-2 left-2" title="Downloading in Radarr">
+        <Badge className="bg-black/80 text-foreground">
+          ⬇ {status.progress !== null ? `${status.progress}%` : "Downloading"}
+        </Badge>
+      </span>
+    );
+  }
+  return null;
 }
