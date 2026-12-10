@@ -54,7 +54,7 @@ export async function requireUser(): Promise<CurrentUser> {
   // Behind the sign-in proxy this should never happen: it blocks unauthenticated requests.
   throw new Error(
     mode === "header"
-      ? `No ${process.env.AUTH_HEADER} header on this request: is the sign-in proxy in front of the app?`
+      ? `No ${process.env.AUTH_HEADER} header on this request: is the sign-in proxy in front of the app, and its address in AUTH_TRUSTED_PROXIES? (The server log names any address it ignored.)`
       : "No Cloudflare Access identity on this request",
   );
 }

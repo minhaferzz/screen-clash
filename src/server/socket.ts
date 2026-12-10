@@ -23,6 +23,7 @@ export function attachSocketServer(httpServer: HttpServer) {
           return Array.isArray(v) ? v[0] : v;
         },
         cookie: (n) => cookies[n],
+        remoteAddress: socket.handshake.address,
       });
       if (!email) return next(new Error("unauthorized"));
       const { rows } = await sharedClient().execute({

@@ -10,6 +10,7 @@ import { prepareDatabase } from "./src/db/prepare";
 import { startBackups } from "./src/server/backups";
 import { attachSocketServer } from "./src/server/socket";
 import { serveSetupNeeded } from "./src/server/setup-needed";
+import { authMode, headerModeConfig, stripUntrustedIdentity } from "./src/lib/identity";
 
 // @next/env is CommonJS, and the two ways this file runs see it differently:
 // - dist/server.mjs (production) leaves it outside the bundle, and Node gives a CommonJS
@@ -37,16 +38,29 @@ async function main() {
     serveSetupNeeded(port, hostname);
     return;
   }
+  if (authMode() === "header") {
+    // Fails here, on start, if AUTH_HEADER or AUTH_TRUSTED_PROXIES is wrong.
+    const { header, proxies } = headerModeConfig();
+    console.log(`> Sign-in: the ${process.env.AUTH_HEADER?.trim() ?? header} header, believed only from ${proxies.join(", ")}`);
+  }
   startBackups();
   await app.prepare();
 
-  const server = createServer((req, res) => handle(req, res));
+  // Before Next.js sees a request, drop an identity header that didn't come from a trusted
+  // proxy (AUTH_MODE=header). Socket.IO's own requests skip this handler; it checks the
+  // address itself (src/server/socket.ts).
+  const server = createServer((req, res) => {
+    stripUntrustedIdentity(req);
+    handle(req, res);
+  });
   attachSocketServer(server);
 
   // Next's dev server uses its own websocket for hot reload; pass those upgrades through.
   const upgrade = app.getUpgradeHandler();
   server.on("upgrade", (req, socket, head) => {
-    if (!req.url?.startsWith("/socket.io")) upgrade(req, socket, head);
+    if (req.url?.startsWith("/socket.io")) return;
+    stripUntrustedIdentity(req);
+    upgrade(req, socket, head);
   });
 
   server.listen(port, hostname, () => {

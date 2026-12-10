@@ -7,8 +7,8 @@
  *    against the team's public keys and trust the email inside.
  *  - AUTH_MODE=header: some other sign-in proxy (Authelia, Authentik, oauth2-proxy,
  *    Tailscale Serve…) sits in front and puts the user's email or username in the header
- *    named by AUTH_HEADER. Trusted as is, so the app's port must only be reachable through
- *    that proxy.
+ *    named by AUTH_HEADER. Only believed from AUTH_TRUSTED_PROXIES (default: this machine
+ *    and private networks); from anywhere else the header is dropped.
  *  - AUTH_MODE=invite: no proxy. The group's invite link is the way in: you pick a name and
  *    get a session cookie signed with AUTH_SECRET (or a key the app makes and keeps in the
  *    database). A personal sign-in link (Settings) signs
@@ -16,6 +16,7 @@
  *  - AUTH_MODE=dev (local only): pick any email on /dev-login; stored in a plain cookie.
  */
 import { randomBytes } from "node:crypto";
+import { BlockList, isIP } from "node:net";
 import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
 import { sharedClient } from "../db/client";
 
@@ -73,6 +74,91 @@ function identityHeader(): string {
     );
   }
   return name;
+}
+
+/**
+ * Where the identity header may come from: AUTH_TRUSTED_PROXIES, a comma-separated list of
+ * addresses and ranges (CIDR). Unset, it's this machine and private networks (which covers
+ * a proxy in another Docker container), so a port forwarded to the internet by mistake
+ * can't be used to sign in as anyone.
+ */
+const DEFAULT_TRUSTED_PROXIES = [
+  "127.0.0.0/8",
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+  "::1/128",
+  "fc00::/7",
+];
+
+let trusted: { list: BlockList; entries: string[] } | undefined;
+
+function trustedProxies(): { list: BlockList; entries: string[] } {
+  if (trusted) return trusted;
+  const fromEnv = process.env.AUTH_TRUSTED_PROXIES?.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const entries = fromEnv?.length ? fromEnv : DEFAULT_TRUSTED_PROXIES;
+  const list = new BlockList();
+  for (const entry of entries) {
+    const [address, bits, ...rest] = entry.split("/");
+    const type = isIP(address) === 6 ? "ipv6" : isIP(address) === 4 ? "ipv4" : null;
+    const prefix = bits === undefined ? null : Number(bits);
+    const max = type === "ipv6" ? 128 : 32;
+    if (!type || rest.length || (prefix !== null && !(Number.isInteger(prefix) && prefix >= 0 && prefix <= max))) {
+      throw new Error(
+        `AUTH_TRUSTED_PROXIES: "${entry}" isn't an address or range (e.g. 172.18.0.2 or 172.18.0.0/16)`,
+      );
+    }
+    if (prefix === null) list.addAddress(address, type);
+    else list.addSubnet(address, prefix, type);
+  }
+  trusted = { list, entries };
+  return trusted;
+}
+
+/** AUTH_MODE=header's settings, checked: throws if AUTH_HEADER or AUTH_TRUSTED_PROXIES is wrong. */
+export function headerModeConfig(): { header: string; proxies: string[] } {
+  return { header: identityHeader(), proxies: trustedProxies().entries };
+}
+
+/** Whether a request from this address may carry the identity header (AUTH_MODE=header). */
+export function isTrustedProxy(address: string | undefined): boolean {
+  if (!address) return false;
+  // Node reports IPv4 clients on a dual-stack socket as "::ffff:1.2.3.4".
+  const v4 = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
+  const ip = v4 ?? address;
+  const type = isIP(ip) === 6 ? "ipv6" : isIP(ip) === 4 ? "ipv4" : null;
+  return !!type && trustedProxies().list.check(ip, type);
+}
+
+/**
+ * AUTH_MODE=header: drop the identity header from a request that didn't come from a
+ * trusted proxy, before anything reads it. Returns true if it dropped one. (server.ts
+ * calls this on every request; Socket.IO checks the address itself.)
+ */
+export function stripUntrustedIdentity(req: {
+  headers: Record<string, string | string[] | undefined>;
+  socket: { remoteAddress?: string };
+}): boolean {
+  if (authMode() !== "header") return false;
+  const name = identityHeader();
+  if (req.headers[name] === undefined || isTrustedProxy(req.socket.remoteAddress)) return false;
+  delete req.headers[name];
+  warnUntrusted(req.socket.remoteAddress);
+  return true;
+}
+
+const warned = new Set<string>();
+
+function warnUntrusted(address: string | undefined) {
+  const key = address ?? "unknown";
+  if (warned.has(key) || warned.size > 100) return;
+  warned.add(key);
+  console.warn(
+    `[screen-clash] Ignored the ${process.env.AUTH_HEADER} header from ${key}: not in AUTH_TRUSTED_PROXIES (${trustedProxies().entries.join(", ")}). ` +
+      "If that's your sign-in proxy, add its address there.",
+  );
 }
 
 // ── invite ─────────────────────────────────────────────────────────────────
@@ -152,6 +238,11 @@ export function placeholderEmail(): string {
 export async function emailFromRequest(req: {
   header: (name: string) => string | null | undefined;
   cookie: (name: string) => string | null | undefined;
+  /**
+   * Who sent the request, for AUTH_MODE=header. Leave out only where untrusted identity
+   * headers were already dropped (Next.js requests: see stripUntrustedIdentity).
+   */
+  remoteAddress?: string;
 }): Promise<string | null> {
   let email: string | null = null;
   switch (authMode()) {
@@ -162,6 +253,7 @@ export async function emailFromRequest(req: {
     }
     case "header":
       // A proxy may send a list ("a@x.com, b@y.com") when chained; the first is the user.
+      if ("remoteAddress" in req && !isTrustedProxy(req.remoteAddress)) break;
       email = req.header(identityHeader())?.split(",")[0] ?? null;
       break;
     case "invite": {

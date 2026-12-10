@@ -131,7 +131,13 @@ For Authelia, Authentik, oauth2-proxy, Tailscale Serve, or any proxy that signs 
 | oauth2-proxy (`--set-xauthrequest` or `--pass-user-headers`) | `X-Forwarded-Email` |
 | Tailscale Serve | `Tailscale-User-Login` |
 
-The app trusts that header without checking it, so **anyone who can reach the app's port without going through the proxy can sign in as anyone** by sending it themselves. Keep `APP_BIND=127.0.0.1` (or put the app on a Docker network only the proxy shares) and don't publish the port.
+Anyone can send that header, so the app only believes it from **`AUTH_TRUSTED_PROXIES`**: a comma-separated list of addresses or CIDR ranges. Requests from anywhere else have the header dropped, so they aren't signed in, and the server log names the address it ignored (handy for finding your proxy's address).
+
+- **Unset**, it trusts this machine and private networks (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1`, `fc00::/7`). That stops a port forwarded to the internet by mistake, and works with a proxy in another Docker container. But anyone else on your network could still sign in as anyone by talking to the port directly.
+- **Better:** set it to your proxy alone, e.g. its container's address (`docker inspect authelia | grep IPAddress`) or its Docker network's range (`172.18.0.0/16`). Give the containers fixed addresses if they move on restart.
+- Also keep `APP_BIND=127.0.0.1` (or put the app on a Docker network only the proxy shares) so the port isn't published at all.
+
+The address checked is the one the connection really came from, never `X-Forwarded-For`, which anyone can send too.
 
 ### `invite`: no proxy
 
@@ -148,6 +154,7 @@ Members are tied to the sign-in mode: the app knows `cloudflare` and `header` me
 
 - [ ] `AUTH_MODE` is `cloudflare`, `header` or `invite` (the compose file and the image refuse `dev`).
 - [ ] With `cloudflare` or `header`, the app port isn't reachable from the internet: only the tunnel or proxy should reach it.
+- [ ] With `header`, `AUTH_TRUSTED_PROXIES` names your proxy (the start-up log says what it trusts).
 - [ ] Access policy (or your proxy's rules) lists only the people you mean.
 - [ ] The data folder is mapped, a backup has appeared in `data/backups/`, and a restore has been tried once.
 - [ ] `APP_URL` is the public address, so invite links are right.
