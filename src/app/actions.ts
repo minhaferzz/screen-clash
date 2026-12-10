@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/group";
@@ -133,6 +133,27 @@ export async function setMemberRole(
     return null;
   });
   if (error) return { error };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/**
+ * Admin: take someone out of the group (not yourself). What they nominated, voted and rated
+ * stays. They're signed out too when AUTH_MODE=invite; to keep them from coming back, reset
+ * the invite link as well.
+ */
+export async function removeMember(userId: number): Promise<{ error?: string }> {
+  const { group, user } = await requireAdmin();
+  if (userId === user.id) return { error: "You can't remove yourself" };
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(schema.groupMembers)
+      .where(and(eq(schema.groupMembers.groupId, group.id), eq(schema.groupMembers.userId, userId)));
+    await tx
+      .update(schema.users)
+      .set({ signInToken: null, sessionVersion: sql`${schema.users.sessionVersion} + 1` })
+      .where(eq(schema.users.id, userId));
+  });
   revalidatePath("/", "layout");
   return {};
 }

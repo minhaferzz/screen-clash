@@ -73,7 +73,7 @@ Once nominations close, choose how tonight's movie gets picked. Every game runs 
 | Framework | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
 | Realtime | Custom Node server (`server.ts`) + Socket.IO |
 | Database | SQLite (libSQL) + Drizzle ORM, one file, auto-migrated on startup, backed up daily |
-| Auth | Cloudflare Access JWT verification (`jose`) in prod; `/dev-login` locally |
+| Auth | Cloudflare Access JWT (`jose`), a sign-in proxy's header, or invite links with signed sessions; `/dev-login` locally |
 | Movie Data | TMDB API (cached locally in the database) |
 | Packaging | Multi-stage Docker image (Node 24 Alpine) + Docker Compose |
 
@@ -106,6 +106,8 @@ With `AUTH_MODE=dev` (the default in `.env.example`), visit `/dev-login` and sig
 
 - The first user to sign in creates the group and becomes an admin.
 - Open a private/incognito window and sign in with a second email to test multi-user flows (invite links, live voting, synced games).
+
+To try sign-in without a proxy locally, set `AUTH_MODE=invite`: the first visit sets up the group, and the invite link signs new people in. Production can use `cloudflare`, `header` (Authelia, Authentik, oauth2-proxy…) or `invite`; see [docs/DEPLOY.md](docs/DEPLOY.md#signing-in-without-cloudflare-access).
 
 ### Running with Demo Data
 

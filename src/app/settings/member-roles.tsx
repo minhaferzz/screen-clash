@@ -1,12 +1,12 @@
 import { Avatar } from "@/components/avatar";
 import { ActionButton } from "@/components/action-button";
-import { setMemberRole } from "../actions";
+import { removeMember, setMemberRole } from "../actions";
 
 type Member = { id: number; name: string; avatarUrl: string | null; role: "admin" | "member" };
 
 /**
- * Who's an admin, for admins to change. The last admin has no button: the group always
- * keeps one (the action checks too).
+ * Who's an admin, for admins to change, and removing people. The last admin has no role
+ * button: the group always keeps one (the action checks too). You can't remove yourself.
  */
 export function MemberRoles({ members, youId }: { members: Member[]; youId: number }) {
   const admins = members.filter((m) => m.role === "admin").length;
@@ -43,6 +43,16 @@ export function MemberRoles({ members, youId }: { members: Member[]; youId: numb
                 className="btn-secondary px-3 py-1 text-xs"
               >
                 {admin ? (you ? "Step down" : "Remove admin") : "Make admin"}
+              </ActionButton>
+            )}
+            {!you && (
+              <ActionButton
+                action={removeMember.bind(null, m.id)}
+                confirm={`Remove ${m.name} from the group? Their past nominations, votes and ratings stay. If they still have the invite link, reset it too.`}
+                wrapperClassName="inline-flex shrink-0 flex-col items-end"
+                className="px-1 py-1 text-xs text-muted underline hover:text-marquee"
+              >
+                Remove
               </ActionButton>
             )}
           </li>

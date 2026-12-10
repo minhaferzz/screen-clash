@@ -1,5 +1,7 @@
 import { requireMember } from "@/lib/group";
-import { buildInviteUrl } from "@/lib/invite";
+import { buildInviteUrl, buildSignInUrl } from "@/lib/invite";
+import { authMode } from "@/lib/auth";
+import { SignInLink } from "./sign-in-link";
 import { Nav } from "@/components/nav";
 import { SubmitButton } from "@/components/submit-button";
 import { DirtyForm } from "@/components/dirty-form";
@@ -21,7 +23,8 @@ export default async function SettingsPage() {
   const membership = await requireMember();
   const { user, group, role } = membership;
   const admin = role === "admin";
-  const [inviteUrl, members] = await Promise.all([
+  const inviteMode = authMode() === "invite";
+  const [inviteUrl, members, signInUrl] = await Promise.all([
     admin ? buildInviteUrl(group.inviteCode) : null,
     admin
       ? db
@@ -36,6 +39,13 @@ export default async function SettingsPage() {
           .where(eq(schema.groupMembers.groupId, group.id))
           .orderBy(asc(sql`lower(${schema.users.name})`), asc(schema.users.id))
       : [],
+    inviteMode
+      ? db
+          .select({ token: schema.users.signInToken })
+          .from(schema.users)
+          .where(eq(schema.users.id, user.id))
+          .then(([row]) => (row?.token ? buildSignInUrl(row.token) : null))
+      : null,
   ]);
 
   return (
@@ -62,6 +72,7 @@ export default async function SettingsPage() {
               <SubmitButton>Save</SubmitButton>
             </div>
           </DirtyForm>
+          {inviteMode && <SignInLink url={signInUrl} />}
         </SettingsSection>
 
         {admin && process.env.DATABASE_URL ? (
@@ -93,7 +104,7 @@ export default async function SettingsPage() {
             </SettingsSection>
             <SettingsSection
               title="Admins"
-              about="Admins change these settings, send movies to Radarr, and can fix anyone's nominations and check-ins. Anyone can mark the night as watched once it comes."
+              about="Admins change these settings, send movies to Radarr, can fix anyone's nominations and check-ins, and can remove people from the group. Anyone can mark the night as watched once it comes."
             >
               <MemberRoles members={members} youId={user.id} />
             </SettingsSection>

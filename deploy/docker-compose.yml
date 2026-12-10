@@ -22,8 +22,9 @@ services:
       # The database, profile photos and daily backups (data/backups).
       - ${DATA_DIR:-.}/data:/data
     environment:
-      # Never dev login in production, whatever .env says.
-      AUTH_MODE: cloudflare
+      # cloudflare, header or invite (see docs/DEPLOY.md). Never dev login in production,
+      # whatever .env says: the app refuses AUTH_MODE=dev while this is false.
+      AUTH_MODE: ${AUTH_MODE:-cloudflare}
       ALLOW_DEV_AUTH: "false"
     ports:
       # Localhost only by default: people reach the app through the Cloudflare Tunnel, not the LAN.

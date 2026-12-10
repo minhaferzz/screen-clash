@@ -1,6 +1,6 @@
 # Deploying Screen Clash
 
-Unraid (with the Docker templates or Docker Compose), published to friends through a Cloudflare Tunnel with Cloudflare Access in front.
+Unraid (with the Docker templates or Docker Compose), published to friends through a Cloudflare Tunnel with Cloudflare Access in front. Not using Cloudflare? See [Signing in](#signing-in-without-cloudflare-access) for the other two ways.
 Nothing here runs until you do these steps.
 
 ```
@@ -116,10 +116,38 @@ Migrations only move forward; rolling back to an older version means restoring a
 
 If the data folder isn't mapped, the app doesn't touch anything and shows a page saying how to add it. If the copy fails, nothing is changed and the log says why; to keep using 1.x meanwhile, set the image tag to the last 1.x release, `1.1` (`APP_TAG=1.1` with Compose, `…/screen-clash:1.1` in the template).
 
+## Signing in without Cloudflare Access
+
+`AUTH_MODE` picks how the app knows who is who. `cloudflare` is what the steps above set up. The other two:
+
+### `header`: another sign-in proxy
+
+For Authelia, Authentik, oauth2-proxy, Tailscale Serve, or any proxy that signs people in and passes their email (or username) on in a header. Set `AUTH_MODE=header` and `AUTH_HEADER` to that header's name:
+
+| Proxy | `AUTH_HEADER` |
+|---|---|
+| Authelia | `Remote-Email` |
+| Authentik (proxy provider) | `X-authentik-email` |
+| oauth2-proxy (`--set-xauthrequest` or `--pass-user-headers`) | `X-Forwarded-Email` |
+| Tailscale Serve | `Tailscale-User-Login` |
+
+The app trusts that header without checking it, so **anyone who can reach the app's port without going through the proxy can sign in as anyone** by sending it themselves. Keep `APP_BIND=127.0.0.1` (or put the app on a Docker network only the proxy shares) and don't publish the port.
+
+### `invite`: no proxy
+
+The group's invite link is the way in. Opening it asks for a name and signs that browser in; nobody needs an account anywhere. The first person to open the app sets up the group and becomes admin, so open it yourself first.
+
+- **Other devices:** Settings → *Sign in on another device* gives each member a personal link. Resetting it makes a new one and signs out their other devices.
+- **Sessions** are cookies signed with `AUTH_SECRET`. Leave it empty and the app makes one and keeps it in the database (so backups have it); setting or changing `AUTH_SECRET` later signs everyone out.
+- **Someone who shouldn't be in:** an admin removes them in Settings → Admins (which also signs them out), then resets the invite link so they can't come back with it.
+- **Who gets in** is whoever has the invite link, so share it only with the group. Serve the app over https (a tunnel or a reverse proxy) if it's reachable from outside your network, so links and cookies can't be read on the way.
+
+Members are tied to the sign-in mode: the app knows `cloudflare` and `header` members by email, and `invite` members by their session. Switching modes later means everyone joins again as a new member.
+
 ## Checklist before inviting friends
 
-- [ ] `AUTH_MODE` is forced to `cloudflare` by the compose file (it is; don't override it).
-- [ ] The app port isn't reachable from the internet: only the tunnel should reach it.
-- [ ] Access policy lists only the people you mean.
+- [ ] `AUTH_MODE` is `cloudflare`, `header` or `invite` (the compose file and the image refuse `dev`).
+- [ ] With `cloudflare` or `header`, the app port isn't reachable from the internet: only the tunnel or proxy should reach it.
+- [ ] Access policy (or your proxy's rules) lists only the people you mean.
 - [ ] The data folder is mapped, a backup has appeared in `data/backups/`, and a restore has been tried once.
 - [ ] `APP_URL` is the public address, so invite links are right.

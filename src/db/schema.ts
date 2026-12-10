@@ -30,6 +30,10 @@ export const users = sqliteTable("users", {
   name: text().notNull(),
   /** Where their photo is served (versioned so browsers can cache it); null shows initials */
   avatarUrl: text(),
+  /** AUTH_MODE=invite: the secret in their personal sign-in link (/sign-in/…); null until made */
+  signInToken: text().unique(),
+  /** AUTH_MODE=invite: bumped to sign them out everywhere (sessions carry the number they began with) */
+  sessionVersion: integer().notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -432,3 +436,14 @@ export const ballots = sqliteTable(
   },
   (t) => [unique().on(t.categoryId, t.userId)],
 );
+
+// ── App ────────────────────────────────────────────────────────────────────
+
+/**
+ * Values the app makes for itself once, kept in the database so backups include them.
+ * "session-key": signs sessions when AUTH_MODE=invite and AUTH_SECRET isn't set.
+ */
+export const appSecrets = sqliteTable("app_secrets", {
+  key: text().primaryKey(),
+  value: text().notNull(),
+});
