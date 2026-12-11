@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { authMode, getCurrentUser } from "@/lib/auth";
 import { getGroup } from "@/lib/group";
 import { setUpGroup } from "../sign-in/actions";
@@ -9,6 +10,7 @@ import { setUpGroup } from "../sign-in/actions";
  * install, else how to get in. (The group's name isn't shown: that's for people with the link.)
  */
 export default async function WelcomePage() {
+  await connection();
   if (authMode() !== "invite" || (await getCurrentUser())) redirect("/");
   const group = await getGroup();
 

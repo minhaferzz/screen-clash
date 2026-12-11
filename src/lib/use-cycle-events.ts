@@ -7,6 +7,7 @@ import { AWARDS_EVENT, CYCLE_EVENT, type AwardsEvent, type CycleEvent } from "./
 let socket: Socket | undefined;
 function getSocket() {
   socket ??= io({ path: "/socket.io" });
+  if (socket.disconnected) socket.connect();
   return socket;
 }
 

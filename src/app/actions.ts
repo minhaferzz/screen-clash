@@ -9,6 +9,7 @@ import { getGroup, newInviteCode, requireAdmin, requireMember } from "@/lib/grou
 import { NOMINATION_CAP_MAX, NOMINATION_CAP_MIN } from "@/lib/cycles";
 import { SELECTOR_LIST, isFamily } from "@/lib/selectors";
 import { avatarPath, toAvatar } from "@/lib/avatar";
+import { disconnectUser } from "@/lib/realtime";
 
 /** First person to arrive creates the group and becomes its admin. */
 export async function createGroup(formData: FormData) {
@@ -145,7 +146,18 @@ export async function setMemberRole(
 export async function removeMember(userId: number): Promise<{ error?: string }> {
   const { group, user } = await requireAdmin();
   if (userId === user.id) return { error: "You can't remove yourself" };
-  await db.transaction(async (tx) => {
+  const error = await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ userId: schema.groupMembers.userId, role: schema.groupMembers.role })
+      .from(schema.groupMembers)
+      .where(eq(schema.groupMembers.groupId, group.id));
+    const me = rows.find((r) => r.userId === user.id);
+    if (me?.role !== "admin") return "Admins only";
+    const target = rows.find((r) => r.userId === userId);
+    if (!target) return null;
+    if (target.role === "admin" && rows.filter((r) => r.role === "admin").length <= 1) {
+      return "The group needs at least one admin";
+    }
     await tx
       .delete(schema.groupMembers)
       .where(and(eq(schema.groupMembers.groupId, group.id), eq(schema.groupMembers.userId, userId)));
@@ -153,7 +165,10 @@ export async function removeMember(userId: number): Promise<{ error?: string }> 
       .update(schema.users)
       .set({ signInToken: null, sessionVersion: sql`${schema.users.sessionVersion} + 1` })
       .where(eq(schema.users.id, userId));
+    return null;
   });
+  if (error) return { error };
+  disconnectUser(userId);
   revalidatePath("/", "layout");
   return {};
 }

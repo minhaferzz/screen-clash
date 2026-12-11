@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { getCurrentUser } from "@/lib/auth";
 import { getMembership } from "@/lib/group";
 import { searchMovies } from "@/lib/tmdb";
 
 /** Proxies TMDB search so the API key never reaches the browser. Members only. */
 export async function GET(req: NextRequest) {
-  const membership = await getMembership();
+  const user = await getCurrentUser();
+  const membership = user ? await getMembership() : null;
   if (!membership) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }

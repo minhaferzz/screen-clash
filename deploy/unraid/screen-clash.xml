@@ -11,7 +11,7 @@
   <Project>https://github.com/minhaferzz/screen-clash</Project>
   <Overview>Screen Clash: a self-hosted movie-night picker for a friend group. Everyone nominates, a game picks the movie live on everyone's screen (a wheel, a race, head to head and more), then you log what you watched, rate it, see the stats and hold your own awards.&#xD;
 &#xD;
-Needs: a free TMDB API key, and Cloudflare Access in front for sign-in (a Cloudflare Tunnel is the easy way to publish it). Everything is kept in one data folder, with a backup made there every day. Open it at your public URL, not the Unraid IP: sign-in happens at Cloudflare. The first person to open it creates the group and becomes admin.&#xD;
+Needs: a free TMDB API key, and a sign-in method (Cloudflare Access, another sign-in proxy, or invite links with no proxy). Everything is kept in one data folder, with a backup made there every day. With Cloudflare Access or another proxy, open it at your public URL, not the Unraid IP. The first person to open it creates the group and becomes admin.&#xD;
 &#xD;
 Setup guide: docs/DEPLOY.md in the project repo.</Overview>
   <Category>MediaApp:Video Tools: Other:</Category>

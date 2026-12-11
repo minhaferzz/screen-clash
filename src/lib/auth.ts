@@ -54,7 +54,7 @@ export async function requireUser(): Promise<CurrentUser> {
   // Behind the sign-in proxy this should never happen: it blocks unauthenticated requests.
   throw new Error(
     mode === "header"
-      ? `No ${process.env.AUTH_HEADER} header on this request: is the sign-in proxy in front of the app, and its address in AUTH_TRUSTED_PROXIES? (The server log names any address it ignored.)`
+      ? `No ${process.env.AUTH_HEADER?.trim()} header on this request: is the sign-in proxy in front of the app, and its address in AUTH_TRUSTED_PROXIES? (The server log names any address it ignored.)`
       : "No Cloudflare Access identity on this request",
   );
 }
@@ -69,7 +69,7 @@ export async function startSession(userId: number) {
   const h = await headers();
   // Secure only when this request came over https (a TLS proxy says so): browsers drop
   // secure cookies on plain http, which a LAN install may well be.
-  const https = h.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
+  const https = h.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase() === "https";
   (await cookies()).set(SESSION_COOKIE, await signSession(user), {
     httpOnly: true,
     sameSite: "lax",

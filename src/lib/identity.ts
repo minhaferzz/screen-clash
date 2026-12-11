@@ -93,6 +93,11 @@ const DEFAULT_TRUSTED_PROXIES = [
 
 let trusted: { list: BlockList; entries: string[] } | undefined;
 
+function normalizeIp(address: string): string {
+  // Node reports IPv4 clients on a dual-stack socket as "::ffff:1.2.3.4".
+  return address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1] ?? address;
+}
+
 function trustedProxies(): { list: BlockList; entries: string[] } {
   if (trusted) return trusted;
   const fromEnv = process.env.AUTH_TRUSTED_PROXIES?.split(",")
@@ -101,9 +106,10 @@ function trustedProxies(): { list: BlockList; entries: string[] } {
   const entries = fromEnv?.length ? fromEnv : DEFAULT_TRUSTED_PROXIES;
   const list = new BlockList();
   for (const entry of entries) {
-    const [address, bits, ...rest] = entry.split("/");
+    const [rawAddress, bits, ...rest] = entry.split("/");
+    const address = bits === undefined ? normalizeIp(rawAddress) : rawAddress;
     const type = isIP(address) === 6 ? "ipv6" : isIP(address) === 4 ? "ipv4" : null;
-    const prefix = bits === undefined ? null : Number(bits);
+    const prefix = bits === undefined ? null : /^\d+$/.test(bits) ? Number(bits) : NaN;
     const max = type === "ipv6" ? 128 : 32;
     if (!type || rest.length || (prefix !== null && !(Number.isInteger(prefix) && prefix >= 0 && prefix <= max))) {
       throw new Error(
@@ -125,9 +131,7 @@ export function headerModeConfig(): { header: string; proxies: string[] } {
 /** Whether a request from this address may carry the identity header (AUTH_MODE=header). */
 export function isTrustedProxy(address: string | undefined): boolean {
   if (!address) return false;
-  // Node reports IPv4 clients on a dual-stack socket as "::ffff:1.2.3.4".
-  const v4 = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i)?.[1];
-  const ip = v4 ?? address;
+  const ip = normalizeIp(address);
   const type = isIP(ip) === 6 ? "ipv6" : isIP(ip) === 4 ? "ipv4" : null;
   return !!type && trustedProxies().list.check(ip, type);
 }
@@ -152,11 +156,11 @@ export function stripUntrustedIdentity(req: {
 const warned = new Set<string>();
 
 function warnUntrusted(address: string | undefined) {
-  const key = address ?? "unknown";
+  const key = address ? normalizeIp(address) : "unknown";
   if (warned.has(key) || warned.size > 100) return;
   warned.add(key);
   console.warn(
-    `[screen-clash] Ignored the ${process.env.AUTH_HEADER} header from ${key}: not in AUTH_TRUSTED_PROXIES (${trustedProxies().entries.join(", ")}). ` +
+    `[screen-clash] Ignored the ${process.env.AUTH_HEADER?.trim() ?? identityHeader()} header from ${key}: not in AUTH_TRUSTED_PROXIES (${trustedProxies().entries.join(", ")}). ` +
       "If that's your sign-in proxy, add its address there.",
   );
 }
@@ -177,9 +181,15 @@ function getSessionKey(): Promise<Uint8Array> {
   return sessionKey;
 }
 
-async function loadSessionKey(): Promise<Uint8Array> {
-  let secret = process.env.AUTH_SECRET?.trim();
+/** Throws if AUTH_SECRET is set but too short. */
+export function validateAuthSecret(): string | undefined {
+  const secret = process.env.AUTH_SECRET?.trim();
   if (secret && secret.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters");
+  return secret || undefined;
+}
+
+async function loadSessionKey(): Promise<Uint8Array> {
+  let secret = validateAuthSecret();
   if (!secret) {
     const client = sharedClient();
     // "insert or ignore" then read: two first requests at once end up with the same key.
@@ -251,11 +261,16 @@ export async function emailFromRequest(req: {
       if (token) email = await verifyCloudflareJwt(token);
       break;
     }
-    case "header":
+    case "header": {
+      const raw = req.header(identityHeader());
+      if ("remoteAddress" in req && !isTrustedProxy(req.remoteAddress)) {
+        if (raw !== undefined && raw !== null) warnUntrusted(req.remoteAddress);
+        break;
+      }
       // A proxy may send a list ("a@x.com, b@y.com") when chained; the first is the user.
-      if ("remoteAddress" in req && !isTrustedProxy(req.remoteAddress)) break;
-      email = req.header(identityHeader())?.split(",")[0] ?? null;
+      email = raw?.split(",")[0] ?? null;
       break;
+    }
     case "invite": {
       const token = req.cookie(SESSION_COOKIE);
       if (token) email = await emailFromSession(token);

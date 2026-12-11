@@ -13,3 +13,12 @@ export function broadcastAwards(event: AwardsEvent) {
   const io = (globalThis as Record<string, unknown>)[IO_GLOBAL] as Server | undefined;
   io?.to(GROUP_ROOM).emit(AWARDS_EVENT, event);
 }
+
+/** Drop any live connections held by this user (e.g. removed from the group, or signed out everywhere). */
+export function disconnectUser(userId: number) {
+  const io = (globalThis as Record<string, unknown>)[IO_GLOBAL] as Server | undefined;
+  if (!io) return;
+  for (const socket of io.sockets.sockets.values()) {
+    if (socket.data.user?.id === userId) socket.disconnect(true);
+  }
+}

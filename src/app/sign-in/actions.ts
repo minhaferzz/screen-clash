@@ -11,6 +11,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { authMode, getCurrentUser, placeholderEmail, startSession } from "@/lib/auth";
 import { getGroup, newInviteCode, requireMember } from "@/lib/group";
+import { disconnectUser } from "@/lib/realtime";
 
 function requireInviteMode() {
   if (authMode() !== "invite") throw new Error("Only when AUTH_MODE=invite");
@@ -111,5 +112,6 @@ export async function resetSignInLink() {
     })
     .where(eq(schema.users.id, user.id));
   await startSession(user.id);
+  disconnectUser(user.id);
   revalidatePath("/settings");
 }

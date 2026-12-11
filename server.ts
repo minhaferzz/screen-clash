@@ -10,7 +10,7 @@ import { prepareDatabase } from "./src/db/prepare";
 import { startBackups } from "./src/server/backups";
 import { attachSocketServer } from "./src/server/socket";
 import { serveSetupNeeded } from "./src/server/setup-needed";
-import { authMode, headerModeConfig, stripUntrustedIdentity } from "./src/lib/identity";
+import { authMode, headerModeConfig, stripUntrustedIdentity, validateAuthSecret } from "./src/lib/identity";
 
 // @next/env is CommonJS, and the two ways this file runs see it differently:
 // - dist/server.mjs (production) leaves it outside the bundle, and Node gives a CommonJS
@@ -38,10 +38,13 @@ async function main() {
     serveSetupNeeded(port, hostname);
     return;
   }
-  if (authMode() === "header") {
+  const mode = authMode();
+  if (mode === "header") {
     // Fails here, on start, if AUTH_HEADER or AUTH_TRUSTED_PROXIES is wrong.
     const { header, proxies } = headerModeConfig();
     console.log(`> Sign-in: the ${process.env.AUTH_HEADER?.trim() ?? header} header, believed only from ${proxies.join(", ")}`);
+  } else if (mode === "invite") {
+    validateAuthSecret();
   }
   startBackups();
   await app.prepare();

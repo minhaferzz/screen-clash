@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
 import { getMembership } from "@/lib/group";
 import { isSelectorId } from "@/lib/selectors";
 import { Nav } from "@/components/nav";
@@ -12,7 +13,8 @@ export const metadata: Metadata = { title: "Try the games · Screen Clash" };
  * night. Nothing here is saved or touches the group's round.
  */
 export default async function GamesPage({ searchParams }: PageProps<"/games">) {
-  const membership = await getMembership();
+  const user = await getCurrentUser();
+  const membership = user ? await getMembership() : null;
   const { game } = await searchParams;
 
   return (
