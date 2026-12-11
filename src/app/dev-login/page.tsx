@@ -32,7 +32,8 @@ export default async function DevLoginPage({ searchParams }: PageProps<"/dev-log
     <main className="mx-auto w-full max-w-sm px-6 py-24">
       <h1 className="font-display text-3xl text-gold">Dev login</h1>
       <p className="mt-2 text-sm text-muted">
-        Local development only. In production, Cloudflare Access handles sign-in.
+        Local development only. In production, sign-in uses Cloudflare Access, a sign-in proxy
+        header, or invite links.
       </p>
       <form action={devLogin} className="mt-8 space-y-3">
         <input type="hidden" name="next" value={typeof next === "string" ? next : "/"} />

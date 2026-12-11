@@ -20,10 +20,10 @@
   - **Leave it to chance:** *The Showdown* (elimination wheel), *The Race*, *Prize Drop*, and *Hot Potato*.
   - **Decide together:** *Head to Head* (bracket with hidden-tally live votes) and *Mystery Pick* (numbered doors).
   - Includes animated knockout exits, synthesized sound, undo/re-spin, per-viewer intensity/mute controls, and an **OBJECTION** override so the group always has the final call.
-- **Watch log, ratings & stats** — Track what you watched and who attended, submit 1–10 ratings and notes (others' scores stay hidden until you submit yours), and explore group and member stats over time.
-- **Private & self-hosted** — Built for a single friend group with invite links, admin roles, and Cloudflare Access JWT verification in production.
+- **Watch log, ratings, stats & awards** — Track what you watched and who attended, submit 1–10 ratings and notes (others' scores stay hidden until you submit yours), explore group and member stats over time, and run year-end group awards with live reveals.
+- **Private & self-hosted** — Built for a single friend group with invite links, admin roles (including member removal), and production sign-in via Cloudflare Access JWTs, a sign-in proxy header (Authelia, Authentik, oauth2-proxy, Tailscale Serve…), or invite links with signed sessions.
 
-See [PLAN.md](PLAN.md) for the full design and roadmap (including upcoming year-end awards).
+See [PLAN.md](PLAN.md) for the design notes.
 
 ## Screenshots
 
@@ -114,14 +114,14 @@ To try sign-in without a proxy locally, set `AUTH_MODE=invite`: the first visit 
 Want a populated instance right away? Spin up the isolated demo database on port `3010`:
 
 ```bash
-npm run seed:demo   # creates and seeds a separate `movienight_demo` database
+npm run seed:demo   # creates and seeds data/demo.db
 npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test)
 ```
 
 > **Notes:**
-> - `seed:demo` only writes to a database whose name contains `demo` and refuses to overwrite an existing group. To reset it, drop the DB and re-seed:
+> - `seed:demo` only writes to a database file whose name contains `demo` and refuses to overwrite an existing group. To reset it, delete the demo database and re-seed:
 >   ```bash
->   docker compose exec db dropdb -U movienight movienight_demo
+>   rm -f data/demo.db*
 >   npm run seed:demo
 >   ```
 > - Dev-login cookies are shared across `localhost` ports, so signing in on `:3000` also signs you in on `:3010`.
@@ -167,12 +167,12 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 
 ## Deployment
 
-Screen Clash is designed to run on Unraid (Docker templates) or any Docker host (Docker Compose) behind a **Cloudflare Tunnel** and **Cloudflare Access** email allow-list.
+Screen Clash runs on Unraid (Docker templates) or any Docker host (Docker Compose). In production, you can sign people in with **Cloudflare Tunnel + Cloudflare Access**, another **sign-in proxy** (`AUTH_MODE=header`), or **invite links** with no proxy (`AUTH_MODE=invite`).
 
-- **Recommended (prebuilt GHCR image):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access setup, the Unraid template in `deploy/unraid/` or `deploy/docker-compose.yml`, backups and upgrading from 1.x.
+- **Recommended (prebuilt GHCR image):** Follow the step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md), which covers GitHub Container Registry publishing, Cloudflare Tunnel & Access, [signing in without Cloudflare Access](docs/DEPLOY.md#signing-in-without-cloudflare-access) (Authelia, Authentik, oauth2-proxy, Tailscale Serve, or invite links), the Unraid template in `deploy/unraid/` or `deploy/docker-compose.yml`, backups, and upgrading from 1.x.
 - **Build from source:** You can also deploy directly from a cloned repo using the root `docker-compose.yml`:
   ```bash
-  cp .env.example .env   # set AUTH_MODE=cloudflare, CF_ACCESS_*, TMDB_API_KEY, APP_URL
+  cp .env.example .env   # set AUTH_MODE (cloudflare, header, or invite), TMDB_API_KEY, APP_URL
   docker compose up -d --build
   ```
 

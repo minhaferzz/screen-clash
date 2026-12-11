@@ -62,9 +62,9 @@ Two ways in. **The template** is the usual Unraid way: one container you set up 
    ```
 2. **Docker → Add Container → Template: screen-clash.** Fill in:
    - **Data folder:** leave `/mnt/user/appdata/screen-clash/data` unless you want it elsewhere.
-   - **TMDB API key**, **Public URL**, and the two **Cloudflare** values from step 2.
-   - Radarr and backups are under *Show more settings*, optional.
-3. Apply. The container shows *healthy* once it's up; the database is created by itself. Point the tunnel at `http://<unraid-ip>:3000` and open your public URL (the Unraid IP alone gives an error, because sign-in happens at Cloudflare). The first person in creates the group and becomes admin, so open it yourself first.
+   - **TMDB API key**, **Public URL**, and (for `cloudflare` mode) the two **Cloudflare** values from step 2.
+   - Under *Show more settings*: **Sign-in mode** (`cloudflare`, `header`, or `invite`), **Sign-in header** and **Trusted proxy addresses** (for `header` mode), plus optional Radarr and backup settings.
+3. Apply. The container shows *healthy* once it's up; the database is created by itself. With `cloudflare` or `header` mode, point your tunnel or proxy at `http://<unraid-ip>:3000` and open your public URL (the Unraid IP alone gives an error, because sign-in happens at Cloudflare or your proxy). The first person in creates the group and becomes admin, so open it yourself first.
 
 Updating: Docker tab → *Check for Updates*, or Watchtower.
 
@@ -137,7 +137,98 @@ Anyone can send that header, so the app only believes it from **`AUTH_TRUSTED_PR
 - **Better:** set it to your proxy alone, e.g. its container's address (`docker inspect authelia | grep IPAddress`) or its Docker network's range (`172.18.0.0/16`). Give the containers fixed addresses if they move on restart.
 - Also keep `APP_BIND=127.0.0.1` (or put the app on a Docker network only the proxy shares) so the port isn't published at all.
 
-The address checked is the one the connection really came from, never `X-Forwarded-For`, which anyone can send too.
+The address checked is the one the connection really came from, never `X-Forwarded-For`, which anyone can send too. Live games also use WebSockets (`/socket.io`), so make sure your reverse proxy passes WebSocket upgrades through.
+
+#### Setup examples (`header`)
+
+<details>
+<summary><strong>Caddy + Authelia</strong></summary>
+
+In `.env` (leave `CF_ACCESS_*` empty; skip `--profile tunnel`):
+
+```env
+APP_URL=https://movies.example.com
+TMDB_API_KEY=...
+AUTH_MODE=header
+AUTH_HEADER=Remote-Email
+# Container IP or Docker network range of Caddy (e.g. docker inspect caddy | grep IPAddress)
+AUTH_TRUSTED_PROXIES=172.18.0.5
+```
+
+In your `Caddyfile` (Caddy passes WebSocket upgrades automatically):
+
+```caddyfile
+movies.example.com {
+    forward_auth authelia:9091 {
+        uri /api/authz/forward-auth
+        copy_headers Remote-Email
+    }
+    reverse_proxy screen-clash:3000
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Tailscale Serve (tailnet-only, no extra proxy container)</strong></summary>
+
+Tailscale Serve terminates HTTPS, injects `Tailscale-User-Login` (and strips any client-supplied copy), and proxies from localhost on the host.
+
+In `.env`:
+
+```env
+APP_URL=https://your-machine.your-tailnet.ts.net
+APP_BIND=127.0.0.1
+APP_PORT=3000
+TMDB_API_KEY=...
+AUTH_MODE=header
+AUTH_HEADER=Tailscale-User-Login
+AUTH_TRUSTED_PROXIES=127.0.0.1,::1
+```
+
+Then expose the app on your tailnet:
+
+```bash
+tailscale serve --bg http://127.0.0.1:3000
+```
+
+</details>
+
+<details>
+<summary><strong>Authentik (Proxy Provider) + Nginx / Nginx Proxy Manager</strong></summary>
+
+In `.env`:
+
+```env
+APP_URL=https://movies.example.com
+TMDB_API_KEY=...
+AUTH_MODE=header
+AUTH_HEADER=X-authentik-email
+AUTH_TRUSTED_PROXIES=172.18.0.5
+```
+
+In your Authentik outpost / Nginx config:
+- Forward the `X-authentik-email` header from the `auth_request` subrequest to the upstream `http://<app>:3000` (see Authentik's Nginx Proxy Provider snippet).
+- Enable **Websockets Support** (or `Upgrade` / `Connection` headers) so `/socket.io` live games work, and forward `X-Forwarded-Proto $scheme` and `X-Forwarded-Host $http_host`.
+
+</details>
+
+<details>
+<summary><strong>oauth2-proxy</strong></summary>
+
+In `.env`:
+
+```env
+APP_URL=https://movies.example.com
+TMDB_API_KEY=...
+AUTH_MODE=header
+AUTH_HEADER=X-Forwarded-Email
+AUTH_TRUSTED_PROXIES=172.18.0.5
+```
+
+Run `oauth2-proxy` in front of Screen Clash with `--pass-user-headers=true` (or `--set-xauthrequest=true`) and `--upstream=http://screen-clash:3000` (with WebSockets allowed on the proxy/ingress in front).
+
+</details>
 
 ### `invite`: no proxy
 
@@ -148,7 +239,27 @@ The group's invite link is the way in. Opening it asks for a name and signs that
 - **Someone who shouldn't be in:** an admin removes them in Settings → Admins (which also signs them out), then resets the invite link so they can't come back with it.
 - **Who gets in** is whoever has the invite link, so share it only with the group. Serve the app over https (a tunnel or a reverse proxy) if it's reachable from outside your network, so links and cookies can't be read on the way.
 
-Members are tied to the sign-in mode: the app knows `cloudflare` and `header` members by email, and `invite` members by their session. Switching modes later means everyone joins again as a new member.
+#### Quick setup (`invite`)
+
+1. Set `.env` (leave `CF_ACCESS_*`, `AUTH_HEADER`, and `AUTH_TRUSTED_PROXIES` empty; `AUTH_SECRET` is optional, >=32 characters if set):
+   ```env
+   APP_URL=https://movies.example.com
+   TMDB_API_KEY=...
+   AUTH_MODE=invite
+   # AUTH_SECRET=
+   ```
+2. Expose it:
+   - **Behind a reverse proxy (HTTPS):** point Caddy/Nginx/Traefik at `http://<host>:3000`, pass `X-Forwarded-Proto: https` (so session cookies are marked `Secure`) and allow WebSockets for `/socket.io`. With Caddy:
+     ```caddyfile
+     movies.example.com {
+         reverse_proxy screen-clash:3000
+     }
+     ```
+   - **With a Cloudflare Tunnel (no Access application):** add the public hostname in Cloudflare Zero Trust pointing at `http://app:3000` (or `http://<unraid-ip>:3000`) and skip creating an Access application.
+   - **LAN-only (plain HTTP):** set `APP_BIND=0.0.0.0` and `APP_URL=http://<server-ip>:3000`.
+3. Open the app yourself first — you'll land on `/welcome` to name yourself and the group and become admin — then copy the invite link from the home page or Settings for friends.
+
+Members are tied to how they're identified: `cloudflare` and `header` both match people by email (so switching between them keeps existing members if both proxies pass the same email), whereas `invite` creates session-based accounts. Switching to or from `invite` later means everyone joins again as a new member.
 
 ## Checklist before inviting friends
 
