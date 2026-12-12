@@ -9,11 +9,13 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/minhaferzz/screen-clash/issues</Support>
   <Project>https://github.com/minhaferzz/screen-clash</Project>
+  <ReadMe>https://github.com/minhaferzz/screen-clash/blob/main/docs/DEPLOY.md</ReadMe>
   <Overview>Screen Clash: a self-hosted movie-night picker for a friend group. Everyone nominates, a game picks the movie live on everyone's screen (a wheel, a race, head to head and more), then you log what you watched, rate it, see the stats and hold your own awards.&#xD;
 &#xD;
-Needs: a free TMDB API key, and a sign-in method (Cloudflare Access, another sign-in proxy, or invite links with no proxy). Everything is kept in one data folder, with a backup made there every day. With Cloudflare Access or another proxy, open it at your public URL, not the Unraid IP. The first person to open it creates the group and becomes admin.&#xD;
+Needs: a free TMDB API key, and a sign-in method (Cloudflare Access, another sign-in proxy, or invite links with no proxy). Everything is kept in one data folder, with a backup made there every day. With Cloudflare Access or another proxy, open it at your public URL, not the Unraid IP. The first person to open it creates the group and becomes admin. The latest tag updates only when a new version is released; use the edge tag to follow every change.&#xD;
 &#xD;
-Setup guide: docs/DEPLOY.md in the project repo.</Overview>
+Try the live games demo: https://minhaferzz.github.io/screen-clash/&#xD;
+Setup guide: https://github.com/minhaferzz/screen-clash/blob/main/docs/DEPLOY.md</Overview>
   <Category>MediaApp:Video Tools: Other:</Category>
   <WebUI/>
   <TemplateURL>https://raw.githubusercontent.com/minhaferzz/screen-clash/main/deploy/unraid/screen-clash.xml</TemplateURL>
