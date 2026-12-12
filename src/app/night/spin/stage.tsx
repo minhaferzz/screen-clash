@@ -218,12 +218,13 @@ export function WinnerReveal({
     <Overlay className="bg-background">
       {backdrop && (
         <div
-          className="absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-xl"
+          className="absolute inset-0 scale-105 bg-cover bg-center opacity-45 blur-[2px]"
           style={{ backgroundImage: `url(${backdrop})` }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/75 to-background/95" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(245,196,81,0.16),transparent_48%)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/45 to-background/90" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_40%,transparent_25%,rgba(11,10,15,0.75)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(245,196,81,0.14),transparent_48%)]" />
       <Confetti />
       {onClose && (
         <button
