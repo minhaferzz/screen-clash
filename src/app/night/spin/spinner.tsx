@@ -149,6 +149,7 @@ export function Spinner({
   const [busy, setBusy] = useState(false);
   const seen = useRef(new Set<number>());
   const rotationRef = useRef(0);
+  const lastFakeOutRef = useRef(false);
 
   // ── A cancellable, skippable sequence ──
   const seq = useSequence();
@@ -217,7 +218,8 @@ export function Spinner({
     const delta = (((-(k * slice + slice / 2 + jitter) - start) % 360) + 360) % 360;
     const target = start + 5 * 360 + delta;
     // Fake-out: crawl to a stop just inside the neighbouring slice, hold… then creep over.
-    const fakeOut = n > 2 && Math.random() < I.fakeOut;
+    const fakeOut = n > 2 && !lastFakeOutRef.current && Math.random() < I.fakeOut;
+    lastFakeOutRef.current = fakeOut;
     const pointerAt = k * slice + slice / 2 + jitter; // wheel angle under the pointer at the end
     const stopShort = target - ((k + 1) * slice + slice * 0.22 - pointerAt);
 
