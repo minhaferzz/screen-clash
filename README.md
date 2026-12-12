@@ -6,7 +6,8 @@
 
 <p align="center">
   Pick, watch, rate, and award your movie nights.<br>
-  A self-hosted movie-night picker for friend groups, however often you meet.
+  A self-hosted movie-night picker for friend groups, however often you meet.<br>
+  <a href="https://minhaferzz.github.io/screen-clash/"><strong>Try the live games demo →</strong></a>
 </p>
 
 <p align="center">
@@ -27,7 +28,7 @@ See [PLAN.md](PLAN.md) for the design notes.
 
 ## Screenshots
 
-Once nominations close, choose how tonight's movie gets picked. Every game runs live over Socket.IO — the server decides each outcome so everyone watches the same show in sync.
+Once nominations close, choose how tonight's movie gets picked. Every game runs live over Socket.IO — the server decides each outcome so everyone watches the same show in sync. You can also **[play all 6 picker games in your browser](https://minhaferzz.github.io/screen-clash/)** with no server or account.
 
 | The Showdown | Head to Head |
 | :---: | :---: |
@@ -158,6 +159,7 @@ npm run dev:demo    # starts on http://localhost:3010 (sign in as alex@demo.test
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint |
 | `npm run build` | Build Next.js and bundle `server.ts` to `dist/server.mjs` |
+| `npm run build:demo` | Build the static browser-only games demo into `dist-demo/` |
 
 ### Good to Know
 

@@ -30,6 +30,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      - run: npm run build:demo
 
   # Builds the image without pushing it and starts it, so base-image and Dockerfile changes
   # are tested too, and so is the bundled server, which only runs in the image.
