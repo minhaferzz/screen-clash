@@ -29,27 +29,31 @@ export function WinnerActions({
   className?: string;
 }) {
   const s = SIZE[size];
+  const primaryGlow = size === "lg" ? "shadow-lg shadow-gold/15" : "";
   const { demo, navigate } = useGameBackend();
   return (
     <div className={`flex flex-wrap justify-center gap-3 ${className}`}>
       {onLock === "link" && demo ? (
-        <button className={`btn-primary ${s}`} onClick={() => navigate("/night/lock")}>
+        <button className={`btn-primary ${s} ${primaryGlow}`} onClick={() => navigate("/night/lock")}>
           Lock it in →
         </button>
       ) : onLock === "link" ? (
-        <Link href="/night/lock" className={`btn-primary ${s}`}>
+        <Link href="/night/lock" className={`btn-primary ${s} ${primaryGlow}`}>
           Lock it in →
         </Link>
       ) : (
         onLock && (
-          <button className={`btn-primary ${s}`} onClick={onLock}>
+          <button className={`btn-primary ${s} ${primaryGlow}`} onClick={onLock}>
             Lock it in →
           </button>
         )
       )}
       {onObjection && (
-        <button className={`btn-secondary ${s}`} onClick={onObjection}>
-          🚨 OBJECTION!
+        <button
+          className={`inline-flex items-center justify-center gap-2 rounded-lg border border-marquee/40 bg-marquee/10 font-medium text-rose-300 transition hover:border-marquee/60 hover:bg-marquee/20 ${s}`}
+          onClick={onObjection}
+        >
+          Objection
         </button>
       )}
       {onClose && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { backdropUrl, posterUrl } from "@/lib/tmdb-images";
 import { WinnerActions } from "../shared/winner-actions";
 
@@ -195,6 +195,15 @@ export function WinnerReveal({
   onClose?: () => void;
 }) {
   const backdrop = backdropUrl(movie.backdropPath, "w1280");
+  useEffect(() => {
+    if (stage !== "reveal" || !onClose) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stage, onClose]);
+
   if (stage === "drumroll") {
     return (
       <Overlay className="bg-black">
@@ -206,42 +215,63 @@ export function WinnerReveal({
     );
   }
   return (
-    <Overlay className="bg-black">
+    <Overlay className="bg-background">
       {backdrop && (
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-20 blur-sm"
+          className="absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-xl"
           style={{ backgroundImage: `url(${backdrop})` }}
         />
       )}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(245,196,81,0.4),transparent_55%)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/75 to-background/95" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_34%,rgba(245,196,81,0.16),transparent_48%)]" />
       <Confetti />
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-4 right-4 z-20 flex size-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm text-foreground/80 transition hover:bg-white/15 hover:text-foreground"
+        >
+          ✕
+        </button>
+      )}
 
       <div className="relative flex max-h-full flex-col items-center overflow-y-auto px-6 py-10 text-center">
-        <p className="text-sm uppercase tracking-[0.3em] text-gold">{title}</p>
+        <p className="inline-flex items-center rounded-full border border-gold/30 bg-gold/10 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.22em] text-gold">
+          {title}
+        </p>
         <Poster
           movie={movie}
           size="w500"
-          className="winner-rise mt-4 aspect-[2/3] w-56 rounded-xl object-cover shadow-[0_0_60px_rgba(245,196,81,0.55)] sm:w-64"
+          className="winner-rise mt-5 aspect-[2/3] w-52 rounded-xl object-cover ring-1 ring-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(245,196,81,0.18)] sm:w-60"
           style={{ animationDelay: curtains ? "900ms" : "0ms" }}
         />
         <h2
-          className="winner-rise mt-5 font-display text-5xl leading-none tracking-wide sm:text-7xl"
+          className="winner-rise mt-5 max-w-2xl text-balance font-display text-5xl leading-none tracking-wide sm:text-7xl"
           style={{ animationDelay: curtains ? "1100ms" : "150ms" }}
         >
-          {movie.title} {movie.year && <span className="text-muted">{movie.year}</span>}
+          {movie.title}
         </h2>
-        <p
-          className="winner-rise mt-2 text-muted"
-          style={{ animationDelay: curtains ? "1200ms" : "250ms" }}
-        >
-          Nominated by {movie.nominatedBy}
-        </p>
-        {(onLock || onObjection || onClose) && (
+        {(movie.year || movie.nominatedBy) && (
+          <p
+            className="winner-rise mt-2.5 text-sm text-muted"
+            style={{ animationDelay: curtains ? "1200ms" : "250ms" }}
+          >
+            {movie.year}
+            {movie.year && movie.nominatedBy && <span className="mx-1.5 text-white/25">·</span>}
+            {movie.nominatedBy && (
+              <>
+                Nominated by <span className="text-foreground">{movie.nominatedBy}</span>
+              </>
+            )}
+          </p>
+        )}
+        {(onLock || onObjection) && (
           <div
             className="winner-rise mt-6"
             style={{ animationDelay: curtains ? "1500ms" : "400ms" }}
           >
-            <WinnerActions size="lg" onLock={onLock} onObjection={onObjection} onClose={onClose} />
+            <WinnerActions size="lg" onLock={onLock} onObjection={onObjection} />
           </div>
         )}
       </div>
