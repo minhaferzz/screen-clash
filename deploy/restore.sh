@@ -11,7 +11,7 @@ set -euo pipefail
 backup="${1:-}"
 PROJECT="${COMPOSE_PROJECT:-screen-clash}"
 # Installed from the Unraid template instead of Compose: the container's name.
-APP_CONTAINER="${APP_CONTAINER:-screen-clash}"
+APP_CONTAINER="${APP_CONTAINER:-}"
 
 if [ -z "$backup" ] || [ ! -f "$backup" ]; then
   echo "usage: $0 <backup.db>" >&2
@@ -22,9 +22,16 @@ fi
 app=$(docker ps -aq \
   --filter "label=com.docker.compose.project=${PROJECT}" \
   --filter "label=com.docker.compose.service=app")
-[ -n "$app" ] || app=$(docker ps -aq --filter "name=^/${APP_CONTAINER}\$")
 if [ -z "$app" ]; then
-  echo "error: no app container (compose project '${PROJECT}' or container '${APP_CONTAINER}')" >&2
+  if [ -n "$APP_CONTAINER" ]; then
+    app=$(docker ps -aq --filter "name=^/${APP_CONTAINER}\$")
+  else
+    app=$(docker ps -aq --filter "name=^/ScreenClash\$")
+    [ -n "$app" ] || app=$(docker ps -aq --filter "name=^/screen-clash\$")
+  fi
+fi
+if [ -z "$app" ]; then
+  echo "error: no app container (compose project '${PROJECT}' or container '${APP_CONTAINER:-ScreenClash/screen-clash}')" >&2
   exit 1
 fi
 

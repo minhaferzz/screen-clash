@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>screen-clash</Name>
+  <Name>Screen Clash</Name>
   <Repository>ghcr.io/minhaferzz/screen-clash:latest</Repository>
   <Registry>https://github.com/minhaferzz/screen-clash/pkgs/container/screen-clash</Registry>
   <Network>bridge</Network>
